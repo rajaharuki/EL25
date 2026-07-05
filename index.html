@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ELEKTRONS — Teknik Elektro UAI</title>
+    <link rel="icon" type="image/x-icon" href="logo.png">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #00d4ff;
+            --secondary: #7b2fff;
+            --accent: #ff6b35;
+            --accent2: #00ff88;
+            --warn: #ffc800;
+            --danger: #ff4444;
+            --dark: #020408;
+            --dark2: #060d1a;
+            --dark3: #0a1628;
+            --card: rgba(0, 212, 255, 0.04);
+            --card-border: rgba(0, 212, 255, 0.15);
+            --card-hover: rgba(0, 212, 255, 0.08);
+            --text: #e8f4f8;
+            --text-muted: #6b8fa3;
+            --glow-primary: 0 0 20px rgba(0, 212, 255, 0.4);
+            --transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            --font-mono: 'Courier New', monospace;
+        }
+
+        html { scroll-behavior: smooth; overflow-x: hidden; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--dark); color: var(--text); overflow-x: hidden; min-height: 100vh; }
+
+        /* BG */
+        .bg-canvas { position: fixed; top:0; left:0; width:100%; height:100%; z-index:-2; overflow:hidden; }
+        .bg-grid {
+            position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            animation: gridPulse 8s ease-in-out infinite;
+        }
+        @keyframes gridPulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+        .bg-orb { position:absolute; border-radius:50%; filter:blur(80px); animation:orbFloat 15s ease-in-out infinite; pointer-events:none; }
+        .bg-orb-1 { width:500px;height:500px; background:radial-gradient(circle,rgba(0,212,255,.12) 0%,transparent 70%); top:-200px;left:-150px; }
+        .bg-orb-2 { width:400px;height:400px; background:radial-gradient(circle,rgba(123,47,255,.1) 0%,transparent 70%); bottom:-100px;right:-100px; animation-delay:-5s; }
+        .bg-orb-3 { width:300px;height:300px; background:radial-gradient(circle,rgba(0,255,136,.06) 0%,transparent 70%); top:50%;left:50%; transform:translate(-50%,-50%); animation-delay:-10s; }
+        @keyframes orbFloat { 0%,100%{transform:translateY(0) scale(1)} 33%{transform:translateY(-30px) scale(1.05)} 66%{transform:translateY(20px) scale(.95)} }
+
+        .particles-container { position:fixed; inset:0; z-index:-1; pointer-events:none; }
+        .particle { position:absolute; width:2px;height:2px; background:var(--primary); border-radius:50%; animation:particleRise linear infinite; opacity:0; }
+        @keyframes particleRise { 0%{transform:translateY(100vh) translateX(0);opacity:0} 10%{opacity:1} 90%{opacity:.5} 100%{transform:translateY(-100px) translateX(var(--drift));opacity:0} }
+
+        /* ============================================================
+           ANNOUNCEMENT BANNER
+        ============================================================ */
+        .announce-banner {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 1200;
+            transform: translateY(-100%);
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .announce-banner.show { transform: translateY(0); }
+
+        .announce-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 1.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+        }
+        .announce-item::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            animation: shimmer 3s ease-in-out infinite;
+        }
+        @keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+
+        .announce-urgent { background: linear-gradient(135deg, rgba(255,68,68,0.95), rgba(255,100,68,0.95)); backdrop-filter:blur(10px); border-bottom: 1px solid rgba(255,68,68,0.3); }
+        .announce-warn   { background: linear-gradient(135deg, rgba(255,200,0,0.92), rgba(255,150,0,0.92)); backdrop-filter:blur(10px); border-bottom: 1px solid rgba(255,200,0,0.3); color: #1a0a00; }
+        .announce-info   { background: linear-gradient(135deg, rgba(0,212,255,0.9), rgba(123,47,255,0.9)); backdrop-filter:blur(10px); border-bottom: 1px solid rgba(0,212,255,0.3); }
+
+        .announce-icon { font-size: 1.1rem; flex-shrink: 0; }
+        .announce-text { flex: 1; }
+        .announce-text .ann-title { font-weight: 800; font-size: 0.88rem; }
+        .announce-text .ann-desc  { font-size: 0.78rem; opacity: 0.85; margin-top: 1px; }
+        .announce-close { background:none; border:none; color:inherit; cursor:pointer; font-size:1rem; opacity:0.7; padding:4px; border-radius:4px; transition:opacity .2s; flex-shrink:0; }
+        .announce-close:hover { opacity:1; }
+        .announce-time { font-size: 0.7rem; opacity: 0.7; white-space: nowrap; font-family: var(--font-mono); flex-shrink:0; }
+
+        /* NAVBAR */
+        .navbar {
+            position:fixed; top:0;left:0;right:0; z-index:1000;
+            padding:0 2rem; height:70px;
+            display:flex; align-items:center; justify-content:space-between;
+            background:rgba(2,4,8,.85); backdrop-filter:blur(20px);
+            border-bottom:1px solid rgba(0,212,255,.1);
+            transition: top 0.3s ease, var(--transition);
+        }
+        .navbar.scrolled { background:rgba(2,4,8,.95); border-bottom-color:rgba(0,212,255,.2); }
+        .nav-brand { display:flex; align-items:center; gap:12px; cursor:pointer; }
+        .nav-logo { width:40px;height:40px; background:linear-gradient(135deg,var(--primary),var(--secondary)); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; font-weight:bold; color:white; box-shadow:var(--glow-primary); position:relative; overflow:hidden; }
+        .nav-logo::after { content:''; position:absolute; inset:0; background:linear-gradient(45deg,transparent 30%,rgba(255,255,255,.2) 50%,transparent 70%); transform:translateX(-100%); animation:logoShine 3s ease-in-out infinite; }
+        @keyframes logoShine { 0%,70%,100%{transform:translateX(-100%)} 40%{transform:translateX(100%)} }
+        .nav-title span:first-child { display:block; font-size:1.1rem; font-weight:800; color:var(--primary); letter-spacing:2px; }
+        .nav-title span:last-child  { display:block; font-size:.6rem; color:var(--text-muted); letter-spacing:2px; text-transform:uppercase; }
+        .nav-menu { display:flex; align-items:center; gap:.3rem; list-style:none; }
+        .nav-menu a { padding:.5rem .85rem; color:var(--text-muted); text-decoration:none; font-size:.82rem; font-weight:500; border-radius:8px; transition:var(--transition); position:relative; white-space:nowrap; cursor:pointer; }
+        .nav-menu a::after { content:''; position:absolute; bottom:2px;left:50%; transform:translateX(-50%); width:0;height:2px; background:var(--primary); border-radius:2px; transition:width .3s; }
+        .nav-menu a:hover,.nav-menu a.active { color:var(--primary); background:rgba(0,212,255,.05); }
+        .nav-menu a:hover::after,.nav-menu a.active::after { width:60%; }
+
+        /* Notif bell */
+        .nav-bell { position:relative; cursor:pointer; padding:.5rem; background:none; border:none; }
+        .bell-icon { font-size:1.1rem; }
+        .bell-badge { position:absolute; top:4px;right:4px; width:8px;height:8px; background:var(--danger); border-radius:50%; border:2px solid var(--dark); animation:pulse 2s infinite; display:none; }
+        .bell-badge.show { display:block; }
+        @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.3)} }
+
+        .hamburger { display:none; flex-direction:column; gap:5px; cursor:pointer; padding:8px; border-radius:8px; background:none; border:none; }
+        .hamburger span { display:block; width:22px;height:2px; background:var(--primary); border-radius:2px; transition:var(--transition); }
+        .hamburger.active span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+        .hamburger.active span:nth-child(2){opacity:0}
+        .hamburger.active span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+        .mobile-menu { display:none; position:fixed; top:70px;left:0;right:0; background:rgba(2,4,8,.98); backdrop-filter:blur(20px); border-bottom:1px solid var(--card-border); z-index:999; padding:1rem; flex-direction:column; gap:.5rem; }
+        .mobile-menu.open { display:flex; }
+        .mobile-menu a { padding:.8rem 1rem; color:var(--text-muted); text-decoration:none; font-size:.9rem; border-radius:8px; transition:var(--transition); border-left:2px solid transparent; cursor:pointer; }
+        .mobile-menu a:hover { color:var(--primary); background:rgba(0,212,255,.05); border-left-color:var(--primary); }
+
+        main { padding-top:70px; }
+        .section { padding:5rem 2rem; max-width:1400px; margin:0 auto; display:none; }
+        .section.active { display:block; }
+
+        /* HERO */
+        .hero { min-height:calc(100vh - 70px); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:4rem 2rem; position:relative; }
+        .hero-badge { display:inline-flex; align-items:center; gap:8px; padding:.5rem 1.2rem; background:rgba(0,212,255,.08); border:1px solid rgba(0,212,255,.2); border-radius:50px; font-size:.78rem; color:var(--primary); letter-spacing:2px; text-transform:uppercase; font-weight:600; margin-bottom:2rem; animation:fadeInDown .8s ease forwards; }
+        .hero-badge .dot { width:6px;height:6px; background:var(--accent2); border-radius:50%; animation:dotPulse 2s ease-in-out infinite; }
+        @keyframes dotPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+        .hero-title { font-size:clamp(2.5rem,7vw,5.5rem); font-weight:900; line-height:1.1; margin-bottom:1.5rem; animation:fadeInUp .8s ease .2s both; }
+        .hero-title .line-1 { display:block; background:linear-gradient(135deg,#fff,rgba(255,255,255,.8)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .hero-title .line-2 { display:block; background:linear-gradient(135deg,var(--primary) 0%,var(--secondary) 50%,var(--accent2) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; filter:drop-shadow(0 0 30px rgba(0,212,255,.5)); }
+        .hero-subtitle { font-size:clamp(.95rem,2vw,1.15rem); color:var(--text-muted); max-width:550px; line-height:1.7; margin-bottom:3rem; animation:fadeInUp .8s ease .4s both; }
+        .hero-cta { display:flex; gap:1rem; flex-wrap:wrap; justify-content:center; animation:fadeInUp .8s ease .6s both; }
+        .btn-primary { padding:.9rem 2rem; background:linear-gradient(135deg,var(--primary),var(--secondary)); border:none; border-radius:12px; color:white; font-size:.9rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition:var(--transition); position:relative; overflow:hidden; box-shadow:0 4px 20px rgba(0,212,255,.3); }
+        .btn-primary::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,.1),transparent); opacity:0; transition:opacity .3s; }
+        .btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 30px rgba(0,212,255,.5); }
+        .btn-primary:hover::before { opacity:1; }
+        .btn-secondary { padding:.9rem 2rem; background:transparent; border:1px solid rgba(0,212,255,.3); border-radius:12px; color:var(--primary); font-size:.9rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition:var(--transition); }
+        .btn-secondary:hover { background:rgba(0,212,255,.06); border-color:var(--primary); transform:translateY(-2px); }
+        .hero-stats { display:flex; gap:3rem; margin-top:4rem; flex-wrap:wrap; justify-content:center; animation:fadeInUp .8s ease .8s both; }
+        .stat-item { text-align:center; }
+        .stat-number { font-size:1.8rem; font-weight:800; background:linear-gradient(135deg,var(--primary),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; display:block; }
+        .stat-label { font-size:.75rem; color:var(--text-muted); letter-spacing:1px; text-transform:uppercase; margin-top:4px; }
+        .scroll-indicator { position:absolute; bottom:2rem;left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:8px; opacity:.5; animation:fadeIn 1s ease 1.5s both; }
+        .scroll-indicator span { font-size:.7rem; color:var(--text-muted); letter-spacing:2px; text-transform:uppercase; }
+        .scroll-mouse { width:22px;height:35px; border:2px solid rgba(0,212,255,.3); border-radius:11px; display:flex; justify-content:center; padding-top:6px; }
+        .scroll-wheel { width:3px;height:6px; background:var(--primary); border-radius:2px; animation:scrollW 2s ease-in-out infinite; }
+        @keyframes scrollW { 0%{transform:translateY(0);opacity:1} 100%{transform:translateY(10px);opacity:0} }
+
+        /* SECTION */
+        .section-header { text-align:center; margin-bottom:3rem; }
+        .section-tag { display:inline-flex; align-items:center; gap:8px; padding:.4rem 1rem; background:rgba(0,212,255,.06); border:1px solid rgba(0,212,255,.15); border-radius:50px; font-size:.72rem; color:var(--primary); letter-spacing:2px; text-transform:uppercase; font-weight:600; margin-bottom:1rem; }
+        .section-title { font-size:clamp(1.8rem,4vw,2.8rem); font-weight:800; margin-bottom:.8rem; }
+        .section-title span { background:linear-gradient(135deg,var(--primary),var(--secondary)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .section-desc { color:var(--text-muted); max-width:500px; margin:0 auto; line-height:1.7; font-size:.9rem; }
+
+        /* GLASS CARD */
+        .glass-card { background:var(--card); border:1px solid var(--card-border); border-radius:20px; backdrop-filter:blur(10px); transition:var(--transition); position:relative; overflow:hidden; }
+        .glass-card::before { content:''; position:absolute; top:0;left:0;right:0; height:1px; background:linear-gradient(90deg,transparent,rgba(0,212,255,.4),transparent); opacity:0; transition:opacity .3s; }
+        .glass-card:hover { border-color:rgba(0,212,255,.3); background:var(--card-hover); transform:translateY(-4px); box-shadow:0 20px 40px rgba(0,0,0,.4),var(--glow-primary); }
+        .glass-card:hover::before { opacity:1; }
+
+        /* TOOLBAR */
+        .toolbar { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:2rem; padding:1.2rem 1.5rem; background:var(--card); border:1px solid var(--card-border); border-radius:16px; }
+        .filter-row { display:flex; gap:.5rem; flex-wrap:wrap; }
+        .filter-btn { padding:.5rem 1.2rem; background:transparent; border:1px solid var(--card-border); border-radius:50px; color:var(--text-muted); font-size:.82rem; cursor:pointer; transition:var(--transition); white-space:nowrap; }
+        .filter-btn:hover,.filter-btn.active { background:rgba(0,212,255,.1); border-color:var(--primary); color:var(--primary); }
+        .add-btn { padding:.6rem 1.4rem; background:linear-gradient(135deg,var(--primary),var(--secondary)); border:none; border-radius:10px; color:white; font-size:.85rem; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px; transition:var(--transition); }
+        .add-btn:hover { transform:translateY(-1px); box-shadow:var(--glow-primary); }
+        .view-toggle { display:flex; gap:.5rem; background:rgba(0,0,0,.3); border:1px solid var(--card-border); border-radius:10px; padding:4px; }
+        .view-btn { padding:.4rem .8rem; border:none; border-radius:7px; background:transparent; color:var(--text-muted); font-size:.8rem; cursor:pointer; transition:var(--transition); }
+        .view-btn.active { background:linear-gradient(135deg,var(--primary),var(--secondary)); color:white; }
+
+        /* SCHEDULE */
+        .week-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:1rem; margin-bottom:2rem; }
+        .day-column { display:flex; flex-direction:column; gap:.5rem; }
+        .day-header { text-align:center; padding:.8rem .5rem; background:var(--card); border:1px solid var(--card-border); border-radius:12px; }
+        .day-name { font-size:.75rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted); }
+        .day-header.today { background:rgba(0,212,255,.1); border-color:var(--primary); }
+        .day-header.today .day-name { color:var(--primary); }
+        .course-card { padding:.8rem; border-radius:12px; border-left:3px solid; cursor:pointer; transition:var(--transition); }
+        .course-card:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(0,0,0,.3); }
+        .course-card.color-1{background:rgba(0,212,255,.07);border-left-color:var(--primary)}
+        .course-card.color-2{background:rgba(123,47,255,.07);border-left-color:var(--secondary)}
+        .course-card.color-3{background:rgba(255,107,53,.07);border-left-color:var(--accent)}
+        .course-card.color-4{background:rgba(0,255,136,.07);border-left-color:var(--accent2)}
+        .course-card.color-5{background:rgba(255,200,0,.07);border-left-color:#ffc800}
+        .course-card.color-6{background:rgba(255,0,128,.07);border-left-color:#ff0080}
+        .course-time { font-size:.68rem; font-weight:700; opacity:.8; margin-bottom:4px; font-family:var(--font-mono); }
+        .course-name { font-size:.78rem; font-weight:700; line-height:1.3; margin-bottom:4px; }
+        .course-meta { font-size:.68rem; opacity:.6; display:flex; flex-direction:column; gap:2px; }
+        .schedule-list { display:flex; flex-direction:column; gap:1rem; }
+        .schedule-list-item { display:grid; grid-template-columns:100px 1fr auto; gap:1.5rem; align-items:center; padding:1.2rem 1.5rem; border-radius:16px; }
+        .list-time-block { text-align:center; }
+        .list-time { font-size:1rem; font-weight:800; color:var(--primary); font-family:var(--font-mono); line-height:1; }
+        .list-day { font-size:.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+        .list-info h3 { font-size:1rem; font-weight:700; margin-bottom:4px; }
+        .list-details { display:flex; flex-wrap:wrap; gap:.5rem; }
+        .detail-chip { padding:2px 8px; background:rgba(0,212,255,.08); border:1px solid rgba(0,212,255,.15); border-radius:50px; font-size:.7rem; color:var(--text-muted); }
+        .list-actions { display:flex; gap:.5rem; }
+        .action-btn { width:32px;height:32px; display:flex; align-items:center; justify-content:center; border-radius:8px; border:1px solid var(--card-border); background:transparent; color:var(--text-muted); cursor:pointer; transition:var(--transition); font-size:.8rem; }
+        .action-btn:hover { border-color:var(--primary); color:var(--primary); background:rgba(0,212,255,.05); }
+        .action-btn.delete:hover { border-color:#ff4444; color:#ff4444; background:rgba(255,68,68,.05); }
+
+        /* ============================================================
+           UAS SECTION
+        ============================================================ */
+        .uas-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1.2rem; }
+        .uas-card { padding:1.5rem; border-radius:18px; border-left:4px solid; cursor:pointer; transition:var(--transition); position:relative; }
+        .uas-card:hover { transform:translateY(-3px); box-shadow:0 12px 30px rgba(0,0,0,.4); }
+        .uas-card.color-1{background:rgba(0,212,255,.06);border-left-color:var(--primary)}
+        .uas-card.color-2{background:rgba(123,47,255,.06);border-left-color:var(--secondary)}
+        .uas-card.color-3{background:rgba(255,107,53,.06);border-left-color:var(--accent)}
+        .uas-card.color-4{background:rgba(0,255,136,.06);border-left-color:var(--accent2)}
+        .uas-card.color-5{background:rgba(255,200,0,.06);border-left-color:#ffc800}
+        .uas-card.color-6{background:rgba(255,0,128,.06);border-left-color:#ff0080}
+        .uas-date-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:.8rem; }
+        .uas-date-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; background:rgba(0,212,255,.1); border:1px solid rgba(0,212,255,.2); border-radius:50px; font-size:.72rem; color:var(--primary); font-weight:700; font-family:var(--font-mono); }
+        .uas-subject { font-size:1.05rem; font-weight:800; margin-bottom:.6rem; }
+        .uas-details { display:flex; flex-direction:column; gap:5px; margin-bottom:.8rem; }
+        .uas-details span { font-size:.8rem; color:var(--text-muted); display:flex; align-items:center; gap:6px; }
+        .uas-countdown-chip { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:8px; font-size:.75rem; font-weight:700; font-family:var(--font-mono); margin-top:.4rem; }
+        .chip-today  { background:rgba(0,255,136,.15);color:var(--accent2);border:1px solid rgba(0,255,136,.3); animation:pulseGlow 2s infinite; }
+        .chip-soon   { background:rgba(255,200,0,.12);color:var(--warn);border:1px solid rgba(255,200,0,.3); }
+        .chip-coming { background:rgba(0,212,255,.1);color:var(--primary);border:1px solid rgba(0,212,255,.2); }
+        .chip-done   { background:rgba(107,143,163,.08);color:var(--text-muted);border:1px solid rgba(107,143,163,.2); }
+        @keyframes pulseGlow { 0%,100%{box-shadow:0 0 0 0 rgba(0,255,136,.2)} 50%{box-shadow:0 0 0 6px rgba(0,255,136,0)} }
+
+        /* UAS LOCKED */
+        .uas-locked { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:5rem 2rem; text-align:center; background:var(--card); border:1px solid var(--card-border); border-radius:24px; }
+        .lock-icon { font-size:4rem; margin-bottom:1.5rem; animation:lockFloat 3s ease-in-out infinite; }
+        @keyframes lockFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+        .lock-title { font-size:1.6rem; font-weight:800; color:var(--text-muted); margin-bottom:.8rem; }
+        .lock-desc { font-size:.9rem; color:var(--text-muted); opacity:.6; max-width:400px; line-height:1.6; margin-bottom:2rem; }
+        .countdown-display { display:flex; gap:1rem; flex-wrap:wrap; justify-content:center; margin-bottom:1rem; }
+        .countdown-block { padding:1rem 1.4rem; background:rgba(0,212,255,.06); border:1px solid rgba(0,212,255,.15); border-radius:14px; text-align:center; min-width:75px; }
+        .countdown-num { font-size:2rem; font-weight:900; font-family:var(--font-mono); color:var(--primary); line-height:1; }
+        .countdown-label { font-size:.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+
+        /* UAS ENDED */
+        .uas-ended { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:5rem 2rem; text-align:center; background:var(--card); border:1px solid var(--card-border); border-radius:24px; }
+
+        /* ============================================================
+           TUGAS SECTION
+        ============================================================ */
+        .tugas-grid { display:flex; flex-direction:column; gap:.8rem; }
+        .tugas-item {
+            display:flex; align-items:flex-start; gap:1rem;
+            padding:1.1rem 1.4rem;
+            background:var(--card); border:1px solid var(--card-border);
+            border-radius:14px; transition:var(--transition); position:relative;
+        }
+        .tugas-item:hover { border-color:rgba(0,212,255,.3); background:var(--card-hover); }
+        .tugas-item.done { opacity:.5; }
+        .tugas-item.done .tugas-title { text-decoration:line-through; }
+        .tugas-check { width:22px;height:22px; border-radius:6px; border:2px solid var(--card-border); background:transparent; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:.85rem; transition:var(--transition); margin-top:2px; }
+        .tugas-check:hover { border-color:var(--primary); }
+        .tugas-check.checked { background:var(--primary); border-color:var(--primary); color:white; }
+        .tugas-check.checked-urgent { background:var(--danger); border-color:var(--danger); color:white; }
+        .tugas-body { flex:1; }
+        .tugas-title { font-size:.9rem; font-weight:700; margin-bottom:4px; }
+        .tugas-meta { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+        .tugas-subject { font-size:.72rem; color:var(--primary); font-weight:600; background:rgba(0,212,255,.08); border:1px solid rgba(0,212,255,.15); padding:2px 8px; border-radius:50px; }
+        .tugas-deadline { font-size:.72rem; font-family:var(--font-mono); font-weight:700; padding:2px 8px; border-radius:50px; }
+        .deadline-urgent { background:rgba(255,68,68,.1); color:var(--danger); border:1px solid rgba(255,68,68,.2); }
+        .deadline-soon   { background:rgba(255,200,0,.1); color:var(--warn); border:1px solid rgba(255,200,0,.2); }
+        .deadline-ok     { background:rgba(0,255,136,.08); color:var(--accent2); border:1px solid rgba(0,255,136,.2); }
+        .deadline-done   { background:rgba(107,143,163,.08); color:var(--text-muted); border:1px solid rgba(107,143,163,.2); }
+        .tugas-desc { font-size:.78rem; color:var(--text-muted); margin-top:4px; line-height:1.5; }
+        .tugas-actions { display:flex; gap:.4rem; flex-shrink:0; }
+        .priority-badge { padding:2px 8px; border-radius:50px; font-size:.65rem; font-weight:800; letter-spacing:.5px; }
+        .p-high { background:rgba(255,68,68,.15); color:var(--danger); }
+        .p-med  { background:rgba(255,200,0,.12); color:var(--warn); }
+        .p-low  { background:rgba(0,255,136,.1); color:var(--accent2); }
+
+        .tugas-tabs { display:flex; gap:.5rem; margin-bottom:1.5rem; flex-wrap:wrap; }
+        .tugas-tab { padding:.5rem 1.2rem; background:transparent; border:1px solid var(--card-border); border-radius:50px; color:var(--text-muted); font-size:.82rem; cursor:pointer; transition:var(--transition); }
+        .tugas-tab:hover,.tugas-tab.active { background:rgba(0,212,255,.1); border-color:var(--primary); color:var(--primary); }
+
+        /* ============================================================
+           ANNOUNCEMENT SECTION (Kelola)
+        ============================================================ */
+        .ann-manage-list { display:flex; flex-direction:column; gap:.8rem; }
+        .ann-manage-item {
+            display:flex; align-items:center; gap:1rem;
+            padding:1rem 1.4rem;
+            border-radius:14px; transition:var(--transition);
+        }
+        .ann-type-dot { width:10px;height:10px; border-radius:50%; flex-shrink:0; }
+        .ann-manage-body { flex:1; }
+        .ann-manage-title { font-size:.9rem; font-weight:700; }
+        .ann-manage-sub { font-size:.75rem; color:var(--text-muted); margin-top:2px; }
+
+        /* ============================================================
+           GALLERY
+        ============================================================ */
+        .gallery-toolbar { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:2rem; }
+        .gallery-filters { display:flex; gap:.5rem; flex-wrap:wrap; }
+        .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.5rem; }
+        .memory-card { border-radius:20px; overflow:hidden; cursor:pointer; position:relative; aspect-ratio:4/3; background:var(--dark3); border:1px solid var(--card-border); }
+        .memory-card img { width:100%;height:100%; object-fit:cover; transition:transform .5s cubic-bezier(.25,.46,.45,.94); }
+        .memory-card:hover img { transform:scale(1.08); }
+        .memory-overlay { position:absolute; inset:0; background:linear-gradient(to top,rgba(2,4,8,.95) 0%,rgba(2,4,8,.3) 50%,transparent 100%); opacity:0; transition:opacity .4s; display:flex; flex-direction:column; justify-content:flex-end; padding:1.2rem; }
+        .memory-card:hover .memory-overlay { opacity:1; }
+        .memory-date-badge { position:absolute; top:12px;left:12px; padding:4px 10px; background:rgba(0,0,0,.7); backdrop-filter:blur(10px); border-radius:50px; font-size:.7rem; color:var(--primary); font-weight:600; border:1px solid rgba(0,212,255,.2); }
+        .memory-title { font-size:.95rem; font-weight:700; margin-bottom:4px; }
+        .memory-desc { font-size:.75rem; color:rgba(255,255,255,.6); line-height:1.4; }
+        .memory-tags { display:flex; gap:4px; margin-top:8px; flex-wrap:wrap; }
+        .memory-tag { padding:2px 8px; background:rgba(0,212,255,.15); border-radius:50px; font-size:.65rem; color:var(--primary); font-weight:600; }
+        .upload-zone { border:2px dashed rgba(0,212,255,.2); border-radius:20px; padding:3rem; text-align:center; cursor:pointer; transition:var(--transition); background:rgba(0,212,255,.02); margin-bottom:2rem; }
+        .upload-zone:hover,.upload-zone.dragover { border-color:var(--primary); background:rgba(0,212,255,.05); }
+        .upload-icon { font-size:2.5rem; margin-bottom:1rem; display:block; }
+        .upload-zone p { color:var(--text-muted); font-size:.9rem; }
+        .upload-zone strong { color:var(--primary); }
+
+        /* LIGHTBOX */
+        .lightbox { position:fixed; inset:0; background:rgba(0,0,0,.95); z-index:3000; display:none; align-items:center; justify-content:center; padding:2rem; }
+        .lightbox.open { display:flex; }
+        .lightbox-img { max-width:90vw; max-height:80vh; object-fit:contain; border-radius:12px; box-shadow:0 0 60px rgba(0,212,255,.2); }
+        .lightbox-close { position:absolute; top:1.5rem;right:1.5rem; width:44px;height:44px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); border-radius:50%; color:white; font-size:1.2rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:var(--transition); }
+        .lightbox-close:hover { background:rgba(255,68,68,.3); border-color:#ff4444; }
+        .lightbox-nav { position:absolute; top:50%; transform:translateY(-50%); width:44px;height:44px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); border-radius:50%; color:white; font-size:1.2rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:var(--transition); }
+        .lightbox-nav:hover { background:rgba(0,212,255,.2); border-color:var(--primary); }
+        .lightbox-prev { left:1.5rem; } .lightbox-next { right:1.5rem; }
+        .lightbox-info { position:absolute; bottom:2rem;left:50%; transform:translateX(-50%); text-align:center; }
+        .lightbox-caption { font-size:1rem; font-weight:600; margin-bottom:4px; }
+        .lightbox-sub { font-size:.8rem; color:rgba(255,255,255,.5); }
+
+        /* MEMBERS */
+        .members-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:1.5rem; }
+        .member-card { padding:1.5rem; text-align:center; border-radius:20px; }
+        .member-avatar { width:70px;height:70px; border-radius:50%; margin:0 auto 1rem; display:flex; align-items:center; justify-content:center; font-size:1.5rem; font-weight:800; position:relative; }
+        .member-avatar::after { content:''; position:absolute; inset:-3px; border-radius:50%; background:conic-gradient(var(--primary),var(--secondary),var(--accent2),var(--primary)); z-index:-1; animation:avatarSpin 4s linear infinite; }
+        @keyframes avatarSpin { to{transform:rotate(360deg)} }
+        .member-name { font-size:.9rem; font-weight:700; margin-bottom:4px; }
+        .member-nim { font-size:.72rem; color:var(--text-muted); font-family:var(--font-mono); margin-bottom:8px; }
+        .member-role { display:inline-block; padding:3px 10px; border-radius:50px; font-size:.68rem; font-weight:600; letter-spacing:.5px; }
+        .role-ketua      { background:rgba(0,212,255,.1); color:var(--primary); border:1px solid rgba(0,212,255,.2); }
+        .role-wakil      { background:rgba(123,47,255,.1); color:var(--secondary); border:1px solid rgba(123,47,255,.2); }
+        .role-member     { background:rgba(0,255,136,.08); color:var(--accent2); border:1px solid rgba(0,255,136,.15); }
+        .role-bendahara  { background:rgba(255,200,0,.08); color:#ffc800; border:1px solid rgba(255,200,0,.2); }
+        .role-sekretaris { background:rgba(255,107,53,.1); color:var(--accent); border:1px solid rgba(255,107,53,.2); }
+
+        /* DASHBOARD */
+        .dashboard-grid { display:grid; grid-template-columns:320px 1fr; gap:1.5rem; }
+        .dashboard-sidebar,.dashboard-main { display:flex; flex-direction:column; gap:1.5rem; }
+        .clock-widget { padding:2rem; text-align:center; background:var(--card); border:1px solid var(--card-border); border-radius:20px; position:relative; overflow:hidden; }
+        .clock-widget::before { content:''; position:absolute; top:-50%;left:-50%; width:200%;height:200%; background:conic-gradient(transparent 270deg,rgba(0,212,255,.03) 360deg); animation:clockSpin 10s linear infinite; }
+        @keyframes clockSpin { to{transform:rotate(360deg)} }
+        .clock-time { font-size:2.8rem; font-weight:900; font-family:var(--font-mono); background:linear-gradient(135deg,var(--primary),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1; position:relative; }
+        .clock-date { font-size:.85rem; color:var(--text-muted); margin-top:8px; }
+        .clock-day { font-size:1rem; font-weight:700; color:var(--primary); margin-top:4px; letter-spacing:2px; text-transform:uppercase; }
+        .widget-title { font-size:.82rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted); margin-bottom:1rem; display:flex; align-items:center; gap:8px; }
+        .widget-title::before { content:''; width:3px;height:14px; background:var(--primary); border-radius:2px; }
+        .info-row { display:flex; justify-content:space-between; align-items:center; padding:.65rem 0; border-bottom:1px solid rgba(0,212,255,.06); font-size:.84rem; }
+        .info-row:last-child { border-bottom:none; }
+        .info-label { color:var(--text-muted); }
+        .info-value { font-weight:600; }
+        .semester-pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:50px; font-size:.76rem; font-weight:700; }
+        .pill-blue   { background:rgba(0,212,255,.1); color:var(--primary); border:1px solid rgba(0,212,255,.25); }
+        .pill-purple { background:rgba(123,47,255,.1); color:var(--secondary); border:1px solid rgba(123,47,255,.25); }
+        .pill-orange { background:rgba(255,107,53,.1); color:var(--accent); border:1px solid rgba(255,107,53,.25); }
+        .quick-stats { display:grid; grid-template-columns:repeat(2,1fr); gap:.8rem; }
+        .quick-stat { padding:1rem; background:var(--card); border:1px solid var(--card-border); border-radius:14px; text-align:center; transition:var(--transition); }
+        .quick-stat:hover { border-color:var(--primary); }
+        .quick-stat .number { font-size:1.6rem; font-weight:800; background:linear-gradient(135deg,var(--primary),var(--secondary)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .quick-stat .label { font-size:.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-top:3px; }
+        .progress-track { width:100%; height:6px; background:rgba(255,255,255,.06); border-radius:6px; overflow:hidden; margin-top:8px; }
+        .progress-fill { height:100%; background:linear-gradient(90deg,var(--primary),var(--secondary)); border-radius:6px; transition:width 1s cubic-bezier(.25,.46,.45,.94); }
+        .today-classes { display:flex; flex-direction:column; gap:.8rem; }
+        .today-class-item { display:flex; align-items:center; gap:1rem; padding:.9rem 1.1rem; border-radius:14px; }
+        .today-time { font-size:.9rem; font-weight:800; color:var(--primary); font-family:var(--font-mono); line-height:1; min-width:55px; text-align:center; }
+        .today-divider { width:2px;height:40px; background:linear-gradient(to bottom,var(--primary),transparent); border-radius:2px; flex-shrink:0; }
+        .today-info { flex:1; }
+        .today-course { font-size:.9rem; font-weight:700; margin-bottom:3px; }
+        .today-room { font-size:.75rem; color:var(--text-muted); }
+        .today-status { padding:3px 10px; border-radius:50px; font-size:.68rem; font-weight:700; white-space:nowrap; }
+        .status-ongoing  { background:rgba(0,255,136,.15); color:var(--accent2); border:1px solid rgba(0,255,136,.3); animation:pulseGlow 2s infinite; }
+        .status-upcoming { background:rgba(0,212,255,.1); color:var(--primary); border:1px solid rgba(0,212,255,.2); }
+        .status-done     { background:rgba(107,143,163,.1); color:var(--text-muted); border:1px solid rgba(107,143,163,.2); }
+
+        /* MODAL */
+        .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.8); backdrop-filter:blur(8px); z-index:2000; display:none; align-items:center; justify-content:center; padding:1rem; }
+        .modal-overlay.open { display:flex; }
+        .modal { background:var(--dark2); border:1px solid var(--card-border); border-radius:24px; padding:2rem; width:100%; max-width:520px; max-height:90vh; overflow-y:auto; animation:modalIn .4s cubic-bezier(.34,1.56,.64,1) forwards; }
+        @keyframes modalIn { from{opacity:0;transform:scale(.85) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+        .modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; }
+        .modal-title { font-size:1.2rem; font-weight:700; }
+        .modal-close { width:36px;height:36px; display:flex; align-items:center; justify-content:center; border-radius:10px; border:1px solid var(--card-border); background:transparent; color:var(--text-muted); cursor:pointer; font-size:1.2rem; transition:var(--transition); }
+        .modal-close:hover { border-color:#ff4444; color:#ff4444; }
+        .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+        .form-group { display:flex; flex-direction:column; gap:6px; }
+        .form-group.full { grid-column:span 2; }
+        .form-label { font-size:.76rem; font-weight:600; color:var(--text-muted); letter-spacing:.5px; text-transform:uppercase; }
+        .form-input,.form-select,.form-textarea { padding:.7rem 1rem; background:rgba(255,255,255,.04); border:1px solid var(--card-border); border-radius:10px; color:var(--text); font-size:.9rem; outline:none; transition:var(--transition); font-family:inherit; }
+        .form-input:focus,.form-select:focus,.form-textarea:focus { border-color:var(--primary); background:rgba(0,212,255,.04); box-shadow:0 0 0 3px rgba(0,212,255,.1); }
+        .form-select option { background:var(--dark2); }
+        .form-textarea { resize:vertical; min-height:80px; }
+        .color-picker { display:flex; gap:8px; flex-wrap:wrap; }
+        .color-option { width:28px;height:28px; border-radius:50%; cursor:pointer; border:3px solid transparent; transition:var(--transition); }
+        .color-option:hover,.color-option.selected { border-color:white; transform:scale(1.15); }
+        .form-actions { display:flex; gap:1rem; margin-top:1.5rem; }
+        .btn-cancel { flex:1; padding:.8rem; background:transparent; border:1px solid var(--card-border); border-radius:12px; color:var(--text-muted); font-size:.9rem; cursor:pointer; transition:var(--transition); }
+        .btn-cancel:hover { border-color:var(--text-muted); color:var(--text); }
+        .btn-save { flex:2; padding:.8rem; background:linear-gradient(135deg,var(--primary),var(--secondary)); border:none; border-radius:12px; color:white; font-size:.9rem; font-weight:700; cursor:pointer; transition:var(--transition); }
+        .btn-save:hover { transform:translateY(-1px); box-shadow:var(--glow-primary); }
+
+        /* TOAST */
+        .toast-container { position:fixed; bottom:2rem;right:2rem; z-index:5000; display:flex; flex-direction:column; gap:.5rem; }
+        .toast { padding:.9rem 1.4rem; background:var(--dark2); border:1px solid var(--card-border); border-radius:12px; font-size:.85rem; font-weight:500; display:flex; align-items:center; gap:10px; box-shadow:0 8px 24px rgba(0,0,0,.4); animation:toastIn .4s cubic-bezier(.34,1.56,.64,1) forwards; max-width:320px; }
+        @keyframes toastIn { from{opacity:0;transform:translateX(40px)} to{opacity:1;transform:translateX(0)} }
+        .toast.success { border-left:3px solid var(--accent2); }
+        .toast.error   { border-left:3px solid #ff4444; }
+        .toast.info    { border-left:3px solid var(--primary); }
+
+        /* FOOTER */
+        .footer { text-align:center; padding:3rem 2rem; border-top:1px solid var(--card-border); margin-top:4rem; color:var(--text-muted); font-size:.85rem; }
+        .footer .footer-brand { font-size:1.5rem; font-weight:800; background:linear-gradient(135deg,var(--primary),var(--secondary)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:.5rem; }
+
+        .progress-bar { position:fixed; top:0;left:0; height:3px; background:linear-gradient(90deg,var(--primary),var(--secondary),var(--accent2)); z-index:9999; transition:width .2s; box-shadow:0 0 10px rgba(0,212,255,.5); }
+
+        .empty-state { text-align:center; padding:3rem 2rem; color:var(--text-muted); }
+        .empty-icon { font-size:3rem; margin-bottom:1rem; display:block; opacity:.4; }
+        .empty-state h3 { font-size:1.1rem; color:var(--text); margin-bottom:.5rem; opacity:.6; }
+        .empty-state p { font-size:.85rem; opacity:.5; }
+        .data-count { font-size:.75rem; color:var(--text-muted); background:rgba(0,212,255,.06); border:1px solid rgba(0,212,255,.1); padding:3px 10px; border-radius:50px; }
+
+        ::-webkit-scrollbar { width:6px; height:6px; }
+        ::-webkit-scrollbar-track { background:var(--dark); }
+        ::-webkit-scrollbar-thumb { background:rgba(0,212,255,.3); border-radius:3px; }
+        ::-webkit-scrollbar-thumb:hover { background:rgba(0,212,255,.6); }
+
+        @keyframes fadeInUp   { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes fadeInDown { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes fadeIn     { from{opacity:0} to{opacity:1} }
+        .fade-in-up { opacity:0; transform:translateY(30px); transition:opacity .6s ease,transform .6s ease; }
+        .fade-in-up.visible { opacity:1; transform:translateY(0); }
+
+        @media(max-width:1100px) { .dashboard-grid { grid-template-columns:1fr; } .week-grid { grid-template-columns:repeat(3,1fr); } }
+        @media(max-width:768px)  { .nav-menu{display:none} .hamburger{display:flex} .week-grid{grid-template-columns:repeat(2,1fr)} .schedule-list-item{grid-template-columns:80px 1fr} .list-actions{display:none} .form-grid{grid-template-columns:1fr} .form-group.full{grid-column:span 1} .uas-grid{grid-template-columns:1fr} .countdown-display{gap:.5rem} .countdown-block{padding:.6rem .8rem;min-width:60px} .countdown-num{font-size:1.4rem} }
+        @media(max-width:480px)  { .navbar{padding:0 1rem} .section{padding:3rem 1rem} .hero-cta{flex-direction:column;align-items:center} .btn-primary,.btn-secondary{width:100%;max-width:280px;justify-content:center} .modal{padding:1.5rem} .clock-time{font-size:2rem} .hero-stats{gap:1.5rem} }
+    </style>
+</head>
+<body>
+
+<div class="bg-canvas">
+    <div class="bg-grid"></div>
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+</div>
+<div class="particles-container" id="particles"></div>
+<div class="progress-bar" id="progressBar" style="width:0%"></div>
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ============================================================
+     ANNOUNCEMENT BANNER
+============================================================ -->
+<div class="announce-banner" id="announceBanner"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar" id="navbar">
+    <div class="nav-brand" onclick="showSection('dashboard')">
+        <div class="nav-logo">⚡</div>
+        <div class="nav-title">
+            <span>ELEKTRONS</span>
+            <span>Teknik Elektro · UAI</span>
+        </div>
+    </div>
+    <ul class="nav-menu" id="navMenu">
+        <li><a onclick="showSection('dashboard')" data-section="dashboard" class="active">🏠 Home</a></li>
+        <li><a onclick="showSection('schedule')"  data-section="schedule">📅 Jadwal</a></li>
+        <li><a onclick="showSection('uas')"       data-section="uas">📝 UAS</a></li>
+        <li><a onclick="showSection('tugas')"     data-section="tugas">📋 Tugas</a></li>
+        <li><a onclick="showSection('memories')"  data-section="memories">📸 Kenangan</a></li>
+        <li><a onclick="showSection('members')"   data-section="members">👥 Anggota</a></li>
+        <li><a onclick="showSection('announce')"  data-section="announce">📢 Info</a></li>
+    </ul>
+    <button class="hamburger" id="hamburger" onclick="toggleMobileMenu()">
+        <span></span><span></span><span></span>
+    </button>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+    <a onclick="showSection('dashboard');closeMobileMenu()">🏠 Home</a>
+    <a onclick="showSection('schedule');closeMobileMenu()">📅 Jadwal Kuliah</a>
+    <a onclick="showSection('uas');closeMobileMenu()">📝 Jadwal UAS</a>
+    <a onclick="showSection('tugas');closeMobileMenu()">📋 Daftar Tugas</a>
+    <a onclick="showSection('memories');closeMobileMenu()">📸 Kenangan</a>
+    <a onclick="showSection('members');closeMobileMenu()">👥 Anggota</a>
+    <a onclick="showSection('announce');closeMobileMenu()">📢 Kelola Info</a>
+</div>
+
+<main>
+
+<!-- ========== DASHBOARD ========== -->
+<section class="section active" id="section-dashboard">
+    <div class="hero">
+        <div class="hero-badge"><span class="dot"></span>Angkatan 2025 · Semester 2 · UAS Period</div>
+        <h1 class="hero-title">
+            <span class="line-1">Selamat Datang,</span>
+            <span class="line-2">ELEKTRONS ⚡</span>
+        </h1>
+        <p class="hero-subtitle">Platform internal Teknik Elektro UAI Angkatan 2025 — jadwal, UAS, tugas, kenangan, semua di sini.</p>
+        <div class="hero-cta">
+            <button class="btn-primary"   onclick="showSection('uas')">📝 Jadwal UAS</button>
+            <button class="btn-secondary" onclick="showSection('tugas')">📋 Daftar Tugas</button>
+        </div>
+        <div class="hero-stats">
+            <div class="stat-item"><span class="stat-number" id="statCourses">0</span><span class="stat-label">Mata Kuliah</span></div>
+            <div class="stat-item"><span class="stat-number" id="statUAS">0</span><span class="stat-label">Jadwal UAS</span></div>
+            <div class="stat-item"><span class="stat-number" id="statTugas">0</span><span class="stat-label">Tugas</span></div>
+            <div class="stat-item"><span class="stat-number" id="statMembers">0</span><span class="stat-label">Anggota</span></div>
+        </div>
+        <div class="scroll-indicator"><div class="scroll-mouse"><div class="scroll-wheel"></div></div><span>Scroll</span></div>
+    </div>
+
+    <div style="max-width:1400px;margin:0 auto;padding:0 0 3rem;">
+        <div class="dashboard-grid">
+            <div class="dashboard-sidebar">
+                <div class="clock-widget">
+                    <div class="clock-time" id="clockTime">00:00:00</div>
+                    <div class="clock-day"  id="clockDay">Senin</div>
+                    <div class="clock-date" id="clockDate">1 Januari 2025</div>
+                </div>
+
+                <!-- Info Kelas -->
+                <div style="padding:1.4rem;background:var(--card);border:1px solid var(--card-border);border-radius:20px;">
+                    <div class="widget-title">Info Kelas</div>
+                    <div class="info-row"><span class="info-label">Prodi</span><span class="info-value" style="color:var(--primary)">Teknik Elektro</span></div>
+                    <div class="info-row"><span class="info-label">Universitas</span><span class="info-value">Al Azhar Indonesia</span></div>
+                    <div class="info-row"><span class="info-label">Angkatan</span><span class="semester-pill pill-blue">⚡ 2025</span></div>
+                    <div class="info-row"><span class="info-label">Semester</span><span class="semester-pill pill-purple">📚 Semester 2</span></div>
+                    <div class="info-row"><span class="info-label">TA</span><span class="info-value">2025 / 2026</span></div>
+                    <div class="info-row"><span class="info-label">Status</span><span class="semester-pill pill-orange">📝 Masa Minggu Tenang</span></div>
+                    <div style="margin-top:1rem;">
+                        <div style="display:flex;justify-content:space-between;font-size:.73rem;color:var(--text-muted);margin-bottom:5px;">
+                            <span>Progress Semester 2</span>
+                            <span style="color:var(--primary);font-weight:700;" id="semProgressText">0%</span>
+                        </div>
+                        <div class="progress-track"><div class="progress-fill" id="semProgressBar" style="width:0%"></div></div>
+                        <div style="display:flex;justify-content:space-between;font-size:.65rem;color:var(--text-muted);margin-top:3px;"><span>Sep 2025</span><span>Juli 2026</span></div>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div style="padding:1.4rem;background:var(--card);border:1px solid var(--card-border);border-radius:20px;">
+                    <div class="widget-title">Statistik</div>
+                    <div class="quick-stats">
+                        <div class="quick-stat"><div class="number" id="qsToday">0</div><div class="label">Hari Ini</div></div>
+                        <div class="quick-stat"><div class="number" id="qsUAS">0</div><div class="label">Total UAS</div></div>
+                        <div class="quick-stat"><div class="number" id="qsTugasPending">0</div><div class="label">Tugas Due</div></div>
+                        <div class="quick-stat"><div class="number" id="qsMembers">0</div><div class="label">Anggota</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-main">
+                <!-- Urgent Announcements -->
+                <div id="dashAnnouncements"></div>
+
+                <!-- Today -->
+                <div style="padding:1.4rem;background:var(--card);border:1px solid var(--card-border);border-radius:20px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                        <div class="widget-title" style="margin-bottom:0;">Kuliah Hari Ini</div>
+                        <div class="data-count" id="todayCount">0 kelas</div>
+                    </div>
+                    <div class="today-classes" id="todayClasses">
+                        <div class="empty-state" style="padding:1.5rem;"><span class="empty-icon">📭</span><h3>Tidak ada kelas hari ini</h3></div>
+                    </div>
+                </div>
+
+                <!-- Tugas Due Soon -->
+                <div style="padding:1.4rem;background:var(--card);border:1px solid rgba(255,200,0,.2);border-radius:20px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                        <div class="widget-title" style="margin-bottom:0;color:var(--warn);">⏰ Tugas Mepet</div>
+                        <button onclick="showSection('tugas')" style="font-size:.75rem;color:var(--warn);background:none;border:none;cursor:pointer;font-weight:600;">Lihat Semua →</button>
+                    </div>
+                    <div id="tugasDueSoon"></div>
+                </div>
+
+                <!-- Week Summary -->
+                <div style="padding:1.4rem;background:var(--card);border:1px solid var(--card-border);border-radius:20px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                        <div class="widget-title" style="margin-bottom:0;">Minggu Ini</div>
+                        <button onclick="showSection('schedule')" style="font-size:.75rem;color:var(--primary);background:none;border:none;cursor:pointer;font-weight:600;">Detail →</button>
+                    </div>
+                    <div id="weekSummary" style="display:grid;grid-template-columns:repeat(5,1fr);gap:.6rem;"></div>
+                </div>
+
+                <!-- Recent Memories -->
+                <div style="padding:1.4rem;background:var(--card);border:1px solid var(--card-border);border-radius:20px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                        <div class="widget-title" style="margin-bottom:0;">Kenangan Terbaru</div>
+                        <button onclick="showSection('memories')" style="font-size:.75rem;color:var(--primary);background:none;border:none;cursor:pointer;font-weight:600;">Semua →</button>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.8rem;" id="recentMemories">
+                        <div class="empty-state" style="grid-column:1/-1;padding:1.5rem;"><span class="empty-icon">🖼️</span><h3>Belum ada foto</h3></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ========== JADWAL KULIAH ========== -->
+<section class="section" id="section-schedule">
+    <div class="section-header fade-in-up">
+        <div class="section-tag">📅 Jadwal</div>
+        <h2 class="section-title">Jadwal <span>Kuliah</span></h2>
+        <p class="section-desc">Kelola jadwal kuliah Semester 2 Angkatan 2025</p>
+    </div>
+    <div class="toolbar fade-in-up">
+        <div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;">
+            <div class="view-toggle">
+                <button class="view-btn active" id="viewWeekBtn" onclick="setScheduleView('week')">📆 Mingguan</button>
+                <button class="view-btn" id="viewListBtn" onclick="setScheduleView('list')">📋 List</button>
+            </div>
+            <div class="filter-row" id="scheduleFilters">
+                <button class="filter-btn active" onclick="filterSchedule('all',this)">Semua</button>
+                <button class="filter-btn" onclick="filterSchedule('Senin',this)">Senin</button>
+                <button class="filter-btn" onclick="filterSchedule('Selasa',this)">Selasa</button>
+                <button class="filter-btn" onclick="filterSchedule('Rabu',this)">Rabu</button>
+                <button class="filter-btn" onclick="filterSchedule('Kamis',this)">Kamis</button>
+                <button class="filter-btn" onclick="filterSchedule('Jumat',this)">Jumat</button>
+            </div>
+        </div>
+        <button class="add-btn" onclick="openScheduleModal()">＋ Tambah Jadwal</button>
+    </div>
+    <div id="weekView" class="fade-in-up"><div class="week-grid" id="weekGrid"></div></div>
+    <div id="listView" style="display:none;" class="fade-in-up"><div class="schedule-list" id="scheduleList"></div></div>
+</section>
+
+<!-- ========== JADWAL UAS ========== -->
+<section class="section" id="section-uas">
+    <div class="section-header fade-in-up">
+        <div class="section-tag">📝 UAS</div>
+        <h2 class="section-title">Jadwal <span>UAS</span></h2>
+        <p class="section-desc">Ujian Akhir Semester 2 · 16 Juli – 22 Juli 2025</p>
+    </div>
+    <div id="uasContent" class="fade-in-up"></div>
+</section>
+
+<!-- ========== TUGAS ========== -->
+<section class="section" id="section-tugas">
+    <div class="section-header fade-in-up">
+        <div class="section-tag">📋 Tugas</div>
+        <h2 class="section-title">Daftar <span>Tugas</span></h2>
+        <p class="section-desc">Pantau semua tugas dan deadline biar ga kelewat</p>
+    </div>
+    <div class="toolbar fade-in-up" style="flex-wrap:wrap;gap:1rem;">
+        <div class="tugas-tabs" style="margin-bottom:0;" id="tugasTabs">
+            <button class="tugas-tab active" onclick="filterTugas('all',this)">Semua</button>
+            <button class="tugas-tab" onclick="filterTugas('pending',this)">⏳ Belum</button>
+            <button class="tugas-tab" onclick="filterTugas('urgent',this)">🔴 Urgent</button>
+            <button class="tugas-tab" onclick="filterTugas('done',this)">✅ Selesai</button>
+        </div>
+        <button class="add-btn" onclick="openTugasModal()">＋ Tambah Tugas</button>
+    </div>
+    <div class="tugas-grid fade-in-up" id="tugasGrid"></div>
+</section>
+
+<!-- ========== KENANGAN ========== -->
+<section class="section" id="section-memories">
+    <div class="section-header fade-in-up">
+        <div class="section-tag">📸 Kenangan</div>
+        <h2 class="section-title">Galeri <span>Kenangan</span></h2>
+        <p class="section-desc">Abadikan setiap momen berharga bersama ELEKTRONS 2025</p>
+    </div>
+    <div class="upload-zone fade-in-up" id="uploadZone"
+         onclick="document.getElementById('fileInput').click()"
+         ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+        <span class="upload-icon">📁</span>
+        <p><strong>Klik untuk upload</strong> atau drag & drop foto di sini</p>
+        <p style="font-size:.78rem;margin-top:6px;opacity:.5;">PNG, JPG, WEBP — bisa pilih banyak sekaligus</p>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" multiple style="display:none" onchange="handleFileUpload(event)">
+    <div class="gallery-toolbar fade-in-up">
+        <div class="gallery-filters" id="galleryFilters">
+            <button class="filter-btn active" onclick="filterGallery('all',this)">Semua</button>
+            <button class="filter-btn" onclick="filterGallery('kuliah',this)">🎓 Kuliah</button>
+            <button class="filter-btn" onclick="filterGallery('praktikum',this)">🔬 Praktikum</button>
+            <button class="filter-btn" onclick="filterGallery('hangout',this)">🎉 Hangout</button>
+            <button class="filter-btn" onclick="filterGallery('event',this)">⭐ Event</button>
+        </div>
+        <div class="data-count" id="galleryCount">0 foto</div>
+    </div>
+    <div class="gallery-grid" id="galleryGrid">
+        <div class="empty-state" style="grid-column:1/-1;"><span class="empty-icon">📷</span><h3>Belum ada foto</h3><p>Upload foto pertama!</p></div>
+    </div>
+</section>
+
+<!-- ========== ANGGOTA ========== -->
+<section class="section" id="section-members">
+    <div class="section-header fade-in-up">
+        <div class="section-tag">👥 Anggota</div>
+        <h2 class="section-title">Anggota <span>Kelas</span></h2>
+        <p class="section-desc">ELEKTRONS 2025 — satu angkatan, satu keluarga ⚡</p>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;flex-wrap:wrap;gap:1rem;">
+        <div class="data-count" id="membersCount">0 anggota</div>
+        <button class="add-btn" onclick="openMemberModal()">＋ Tambah Anggota</button>
+    </div>
+    <div class="members-grid fade-in-up" id="membersGrid"></div>
+</section>
+
+<!-- ========== KELOLA ANNOUNCEMENTS ========== -->
+<section class="section" id="section-announce">
+    <div class="section-header fade-in-up">
+        <div class="section-tag">📢 Info</div>
+        <h2 class="section-title">Kelola <span>Pengumuman</span></h2>
+        <p class="section-desc">Buat info, reminder, dan pengumuman penting buat seluruh kelas</p>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;" class="fade-in-up">
+        <div class="data-count" id="announceCount">0 pengumuman</div>
+        <button class="add-btn" onclick="openAnnounceModal()">＋ Buat Pengumuman</button>
+    </div>
+    <div class="ann-manage-list fade-in-up" id="annManageList"></div>
+</section>
+
+</main>
+
+<footer class="footer">
+    <div class="footer-brand">⚡ ELEKTRONS</div>
+    <p>Teknik Elektro · Universitas Al Azhar Indonesia</p>
+    <p style="margin-top:6px;font-size:.75rem;opacity:.6;">Angkatan 2025 · Semester 2 · 2025/2026</p>
+</footer>
+
+<!-- ===== MODALS ===== -->
+
+<!-- Schedule Modal -->
+<div class="modal-overlay" id="scheduleModal">
+    <div class="modal">
+        <div class="modal-header"><h3 class="modal-title" id="scheduleModalTitle">➕ Tambah Jadwal</h3><button class="modal-close" onclick="closeScheduleModal()">✕</button></div>
+        <div class="form-grid">
+            <div class="form-group full"><label class="form-label">Nama Mata Kuliah</label><input type="text" class="form-input" id="sCourseName" placeholder="Contoh: Rangkaian Listrik"></div>
+            <div class="form-group"><label class="form-label">Hari</label><select class="form-select" id="sCourseDay"><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option></select></div>
+            <div class="form-group"><label class="form-label">SKS</label><select class="form-select" id="sCourseSKS"><option value="1">1 SKS</option><option value="2">2 SKS</option><option value="3" selected>3 SKS</option><option value="4">4 SKS</option></select></div>
+            <div class="form-group"><label class="form-label">Jam Mulai</label><input type="time" class="form-input" id="sCourseStart" value="07:30"></div>
+            <div class="form-group"><label class="form-label">Jam Selesai</label><input type="time" class="form-input" id="sCourseEnd" value="10:00"></div>
+            <div class="form-group"><label class="form-label">Dosen</label><input type="text" class="form-input" id="sCourseLecturer" placeholder="Nama Dosen"></div>
+            <div class="form-group"><label class="form-label">Ruangan</label><input type="text" class="form-input" id="sCourseRoom" placeholder="Gd. A-301"></div>
+            <div class="form-group full"><label class="form-label">Catatan</label><textarea class="form-textarea" id="sCourseNote" placeholder="Catatan..."></textarea></div>
+            <div class="form-group full"><label class="form-label">Warna</label>
+                <div class="color-picker" id="colorPicker">
+                    <div class="color-option selected" style="background:var(--primary)"   data-color="1" onclick="selectColor(this,'colorPicker','selectedColor')"></div>
+                    <div class="color-option" style="background:var(--secondary)" data-color="2" onclick="selectColor(this,'colorPicker','selectedColor')"></div>
+                    <div class="color-option" style="background:var(--accent)"    data-color="3" onclick="selectColor(this,'colorPicker','selectedColor')"></div>
+                    <div class="color-option" style="background:var(--accent2)"   data-color="4" onclick="selectColor(this,'colorPicker','selectedColor')"></div>
+                    <div class="color-option" style="background:#ffc800"           data-color="5" onclick="selectColor(this,'colorPicker','selectedColor')"></div>
+                    <div class="color-option" style="background:#ff0080"           data-color="6" onclick="selectColor(this,'colorPicker','selectedColor')"></div>
+                </div>
+            </div>
+        </div>
+        <div class="form-actions"><button class="btn-cancel" onclick="closeScheduleModal()">Batal</button><button class="btn-save" onclick="saveSchedule()">✓ Simpan</button></div>
+    </div>
+</div>
+
+<!-- UAS Modal -->
+<div class="modal-overlay" id="uasModal">
+    <div class="modal">
+        <div class="modal-header"><h3 class="modal-title" id="uasModalTitle">📝 Tambah Jadwal UAS</h3><button class="modal-close" onclick="closeUASModal()">✕</button></div>
+        <div class="form-grid">
+            <div class="form-group full"><label class="form-label">Nama Mata Kuliah</label><input type="text" class="form-input" id="uSubject" placeholder="Contoh: Kalkulus"></div>
+            <div class="form-group"><label class="form-label">Tanggal UAS</label><input type="date" class="form-input" id="uDate" min="2025-07-16" max="2025-07-22"></div>
+            <div class="form-group"><label class="form-label">Hari</label><select class="form-select" id="uDay"><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Senin</option><option>Selasa</option></select></div>
+            <div class="form-group"><label class="form-label">Jam Mulai</label><input type="time" class="form-input" id="uStart" value="08:00"></div>
+            <div class="form-group"><label class="form-label">Jam Selesai</label><input type="time" class="form-input" id="uEnd" value="10:00"></div>
+            <div class="form-group"><label class="form-label">Ruangan</label><input type="text" class="form-input" id="uRoom" placeholder="Ruang ujian"></div>
+            <div class="form-group"><label class="form-label">Dosen</label><input type="text" class="form-input" id="uLecturer" placeholder="Nama Dosen"></div>
+            <div class="form-group full"><label class="form-label">Materi / Catatan</label><textarea class="form-textarea" id="uNote" placeholder="Materi yang diujikan, bawa apa, dll..."></textarea></div>
+            <div class="form-group full"><label class="form-label">Warna</label>
+                <div class="color-picker" id="uasColorPicker">
+                    <div class="color-option selected" style="background:var(--primary)"   data-color="1" onclick="selectColor(this,'uasColorPicker','selectedUASColor')"></div>
+                    <div class="color-option" style="background:var(--secondary)" data-color="2" onclick="selectColor(this,'uasColorPicker','selectedUASColor')"></div>
+                    <div class="color-option" style="background:var(--accent)"    data-color="3" onclick="selectColor(this,'uasColorPicker','selectedUASColor')"></div>
+                    <div class="color-option" style="background:var(--accent2)"   data-color="4" onclick="selectColor(this,'uasColorPicker','selectedUASColor')"></div>
+                    <div class="color-option" style="background:#ffc800"           data-color="5" onclick="selectColor(this,'uasColorPicker','selectedUASColor')"></div>
+                    <div class="color-option" style="background:#ff0080"           data-color="6" onclick="selectColor(this,'uasColorPicker','selectedUASColor')"></div>
+                </div>
+            </div>
+        </div>
+        <div class="form-actions"><button class="btn-cancel" onclick="closeUASModal()">Batal</button><button class="btn-save" onclick="saveUAS()">✓ Simpan UAS</button></div>
+    </div>
+</div>
+
+<!-- Tugas Modal -->
+<div class="modal-overlay" id="tugasModal">
+    <div class="modal">
+        <div class="modal-header"><h3 class="modal-title" id="tugasModalTitle">📋 Tambah Tugas</h3><button class="modal-close" onclick="closeTugasModal()">✕</button></div>
+        <div class="form-grid">
+            <div class="form-group full"><label class="form-label">Judul Tugas</label><input type="text" class="form-input" id="tTitle" placeholder="Contoh: Laporan Praktikum 3"></div>
+            <div class="form-group"><label class="form-label">Mata Kuliah</label><input type="text" class="form-input" id="tSubject" placeholder="Nama MK"></div>
+            <div class="form-group"><label class="form-label">Prioritas</label>
+                <select class="form-select" id="tPriority">
+                    <option value="high">🔴 Urgent / Tinggi</option>
+                    <option value="med" selected>🟡 Sedang</option>
+                    <option value="low">🟢 Rendah</option>
+                </select>
+            </div>
+            <div class="form-group"><label class="form-label">Deadline Tanggal</label><input type="date" class="form-input" id="tDeadlineDate"></div>
+            <div class="form-group"><label class="form-label">Deadline Jam</label><input type="time" class="form-input" id="tDeadlineTime" value="23:59"></div>
+            <div class="form-group full"><label class="form-label">Deskripsi / Instruksi</label><textarea class="form-textarea" id="tDesc" placeholder="Detail tugas, instruksi dosen, dll..."></textarea></div>
+        </div>
+        <div class="form-actions"><button class="btn-cancel" onclick="closeTugasModal()">Batal</button><button class="btn-save" onclick="saveTugas()">✓ Simpan Tugas</button></div>
+    </div>
+</div>
+
+<!-- Announcement Modal -->
+<div class="modal-overlay" id="announceModal">
+    <div class="modal">
+        <div class="modal-header"><h3 class="modal-title" id="annModalTitle">📢 Buat Pengumuman</h3><button class="modal-close" onclick="closeAnnounceModal()">✕</button></div>
+        <div class="form-grid">
+            <div class="form-group full"><label class="form-label">Judul Pengumuman</label><input type="text" class="form-input" id="annTitle" placeholder="Contoh: UAS Kalkulus Besok!"></div>
+            <div class="form-group full"><label class="form-label">Deskripsi</label><textarea class="form-textarea" id="annDesc" placeholder="Detail info..."></textarea></div>
+            <div class="form-group"><label class="form-label">Tipe</label>
+                <select class="form-select" id="annType">
+                    <option value="urgent">🚨 Urgent / Penting</option>
+                    <option value="warn"   selected>⚠️ Peringatan</option>
+                    <option value="info">ℹ️ Info Umum</option>
+                </select>
+            </div>
+            <div class="form-group"><label class="form-label">Tampil Sampai</label><input type="date" class="form-input" id="annExpiry"></div>
+            <div class="form-group full"><label class="form-label">Pin di Banner Atas?</label>
+                <select class="form-select" id="annPinned">
+                    <option value="1">✅ Ya, Pin di Banner</option>
+                    <option value="0">Tidak (hanya di halaman Info)</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-actions"><button class="btn-cancel" onclick="closeAnnounceModal()">Batal</button><button class="btn-save" onclick="saveAnnounce()">✓ Buat Pengumuman</button></div>
+    </div>
+</div>
+
+<!-- Memory Modal -->
+<div class="modal-overlay" id="memoryModal">
+    <div class="modal">
+        <div class="modal-header"><h3 class="modal-title">🖼️ Info Foto</h3><button class="modal-close" onclick="closeMemoryModal()">✕</button></div>
+        <div class="form-grid">
+            <div class="form-group full"><label class="form-label">Judul</label><input type="text" class="form-input" id="mTitle" placeholder="Nama kenangan..."></div>
+            <div class="form-group"><label class="form-label">Tanggal</label><input type="date" class="form-input" id="mDate"></div>
+            <div class="form-group"><label class="form-label">Kategori</label>
+                <select class="form-select" id="mCategory">
+                    <option value="kuliah">🎓 Kuliah</option><option value="praktikum">🔬 Praktikum</option>
+                    <option value="hangout">🎉 Hangout</option><option value="event">⭐ Event</option><option value="lainnya">✨ Lainnya</option>
+                </select>
+            </div>
+            <div class="form-group full"><label class="form-label">Deskripsi</label><textarea class="form-textarea" id="mDesc" placeholder="Ceritakan momen ini..."></textarea></div>
+            <div class="form-group full"><label class="form-label">Tag (pisah koma)</label><input type="text" class="form-input" id="mTags" placeholder="seru, tugas, 2025"></div>
+        </div>
+        <div class="form-actions"><button class="btn-cancel" onclick="skipMemoryInfo()">Lewati</button><button class="btn-save" onclick="saveMemoryInfo()">✓ Simpan</button></div>
+    </div>
+</div>
+
+<!-- Member Modal -->
+<div class="modal-overlay" id="memberModal">
+    <div class="modal">
+        <div class="modal-header"><h3 class="modal-title">👤 Tambah Anggota</h3><button class="modal-close" onclick="closeMemberModal()">✕</button></div>
+        <div class="form-grid">
+            <div class="form-group full"><label class="form-label">Nama Lengkap</label><input type="text" class="form-input" id="memberName" placeholder="Nama lengkap..."></div>
+            <div class="form-group"><label class="form-label">NIM</label><input type="text" class="form-input" id="memberNIM" placeholder="NIM..."></div>
+            <div class="form-group"><label class="form-label">Role</label>
+                <select class="form-select" id="memberRole">
+                    <option value="member">Anggota</option><option value="ketua">Ketua Kelas</option>
+                    <option value="wakil">Wakil Ketua</option><option value="sekretaris">Sekretaris</option><option value="bendahara">Bendahara</option>
+                </select>
+            </div>
+            <div class="form-group full"><label class="form-label">Emoji / Inisial Avatar</label><input type="text" class="form-input" id="memberEmoji" placeholder="😎 atau A" maxlength="3"></div>
+        </div>
+        <div class="form-actions"><button class="btn-cancel" onclick="closeMemberModal()">Batal</button><button class="btn-save" onclick="saveMember()">✓ Tambah</button></div>
+    </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightboxOnBg(event)">
+    <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+    <button class="lightbox-nav lightbox-prev" onclick="lightboxNav(-1)">‹</button>
+    <img class="lightbox-img" id="lightboxImg" src="" alt="">
+    <button class="lightbox-nav lightbox-next" onclick="lightboxNav(1)">›</button>
+    <div class="lightbox-info">
+        <div class="lightbox-caption" id="lightboxCaption"></div>
+        <div class="lightbox-sub" id="lightboxSub"></div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// CONFIG
+// ============================================================
+const UAS_START = new Date('2025-07-16T00:00:00');
+const UAS_END   = new Date('2025-07-22T23:59:59');
+
+// ============================================================
+// STATE
+// ============================================================
+const S = {
+    schedules:     JSON.parse(localStorage.getItem('el_schedules')  || '[]'),
+    uasItems:      JSON.parse(localStorage.getItem('el_uas')        || '[]'),
+    tugas:         JSON.parse(localStorage.getItem('el_tugas')      || '[]'),
+    memories:      JSON.parse(localStorage.getItem('el_memories')   || '[]'),
+    members:       JSON.parse(localStorage.getItem('el_members')    || '[]'),
+    announcements: JSON.parse(localStorage.getItem('el_announce')   || '[]'),
+    selectedColor:    '1',
+    selectedUASColor: '1',
+    scheduleView:  'week',
+    scheduleFilter:'all',
+    galleryFilter: 'all',
+    tugasFilter:   'all',
+    editingScheduleId: null,
+    editingUASId:      null,
+    editingTugasId:    null,
+    editingAnnId:      null,
+    pendingFiles:      [],
+    pendingFileIndex:  0,
+    pendingImageData:  null,
+    pendingFileName:   null,
+    lightboxImages:    [],
+    lightboxIndex:     0,
+    bannerIndex:       0,
+    bannerItems:       []
+};
+
+const DAYS   = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const DAY_ORDER = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+
+function save() {
+    localStorage.setItem('el_schedules',  JSON.stringify(S.schedules));
+    localStorage.setItem('el_uas',        JSON.stringify(S.uasItems));
+    localStorage.setItem('el_tugas',      JSON.stringify(S.tugas));
+    localStorage.setItem('el_memories',   JSON.stringify(S.memories));
+    localStorage.setItem('el_members',    JSON.stringify(S.members));
+    localStorage.setItem('el_announce',   JSON.stringify(S.announcements));
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).substr(2); }
+function today0() { const d = new Date(); d.setHours(0,0,0,0); return d; }
+
+// ============================================================
+// UAS STATUS
+// ============================================================
+function uasStatus() {
+    const now = new Date();
+    if (now < UAS_START) return 'locked';
+    if (now > UAS_END)   return 'ended';
+    return 'open';
+}
+
+// ============================================================
+// ANNOUNCEMENT BANNER
+// ============================================================
+function buildBannerItems() {
+    const now  = new Date();
+    const t0   = today0();
+    const items = [];
+
+    // UAS countdown / status
+    if (uasStatus() === 'locked') {
+        const ms   = UAS_START - now;
+        const days = Math.floor(ms / 86400000);
+        items.push({ type:'info', title:`UAS mulai ${days > 0 ? 'dalam '+days+' hari' : 'besok'}!`, desc:'16 – 22 Juli 2025 · Semangat belajar! 💪', pinned:true });
+    }
+    if (uasStatus() === 'open') {
+        items.push({ type:'urgent', title:'🚨 UAS SEDANG BERLANGSUNG', desc:'16 – 22 Juli 2025 · Jangan lupa lihat jadwal UAS!', pinned:true });
+    }
+
+    // Tugas urgent (deadline ≤ 2 hari)
+    S.tugas.filter(t => !t.done && t.deadlineDate).forEach(t => {
+        const dl   = new Date(t.deadlineDate + 'T' + (t.deadlineTime || '23:59'));
+        const diff = Math.ceil((dl - now) / 86400000);
+        if (diff <= 1 && diff >= 0) {
+            items.push({ type:'urgent', title:`⏰ Tugas Mepet: ${t.title}`, desc:`${t.subject} · Deadline: ${formatDate(t.deadlineDate)} ${t.deadlineTime||''}`, pinned:true });
+        } else if (diff <= 3 && diff > 1) {
+            items.push({ type:'warn', title:`📋 Tugas: ${t.title}`, desc:`Deadline ${diff} hari lagi · ${t.subject}`, pinned:true });
+        }
+    });
+
+    // User announcements (pinned & not expired)
+    S.announcements.filter(a => a.pinned && (!a.expiry || new Date(a.expiry) >= t0)).forEach(a => {
+        items.push({ type: a.type, title: a.title, desc: a.desc, pinned: true });
+    });
+
+    return items;
+}
+
+let bannerTimeout = null;
+let bannerCurrent = 0;
+
+function showBanner() {
+    const items = buildBannerItems();
+    S.bannerItems = items;
+    if (!items.length) {
+        document.getElementById('announceBanner').classList.remove('show');
+        return;
+    }
+    bannerCurrent = 0;
+    renderBannerItem(bannerCurrent);
+    document.getElementById('announceBanner').classList.add('show');
+    rotateBanner(items);
+}
+
+function renderBannerItem(idx) {
+    const items = S.bannerItems;
+    if (!items.length) return;
+    idx = ((idx % items.length) + items.length) % items.length;
+    bannerCurrent = idx;
+    const item = items[idx];
+    const cls  = { urgent:'announce-urgent', warn:'announce-warn', info:'announce-info' }[item.type] || 'announce-info';
+    const icon = { urgent:'🚨', warn:'⚠️', info:'📢' }[item.type] || '📢';
+    const navDots = items.length > 1
+        ? `<div style="display:flex;gap:4px;align-items:center;">${items.map((_,i)=>`<div style="width:${i===idx?'16px':'6px'};height:6px;border-radius:3px;background:rgba(255,255,255,${i===idx?.9:.4});transition:all .3s;cursor:pointer;" onclick="goToBannerItem(${i})"></div>`).join('')}</div>`
+        : '';
+    document.getElementById('announceBanner').innerHTML = `
+        <div class="announce-item ${cls}">
+            <span class="announce-icon">${icon}</span>
+            <div class="announce-text">
+                <div class="ann-title">${item.title}</div>
+                ${item.desc ? `<div class="ann-desc">${item.desc}</div>` : ''}
+            </div>
+            ${navDots}
+            <button class="announce-close" onclick="closeBanner()">✕</button>
+        </div>
+    `;
+    adjustNavbarTop();
+}
+
+function goToBannerItem(idx) {
+    clearTimeout(bannerTimeout);
+    renderBannerItem(idx);
+    bannerTimeout = setTimeout(() => rotateBanner(S.bannerItems), 5000);
+}
+
+function rotateBanner(items) {
+    if (items.length <= 1) return;
+    bannerTimeout = setTimeout(() => {
+        bannerCurrent = (bannerCurrent + 1) % items.length;
+        renderBannerItem(bannerCurrent);
+        rotateBanner(items);
+    }, 5000);
+}
+
+function closeBanner() {
+    clearTimeout(bannerTimeout);
+    document.getElementById('announceBanner').classList.remove('show');
+    adjustNavbarTop();
+}
+
+function adjustNavbarTop() {
+    const banner = document.getElementById('announceBanner');
+    const navbar  = document.getElementById('navbar');
+    const h = banner.classList.contains('show') ? banner.offsetHeight : 0;
+    navbar.style.top = h + 'px';
+    document.querySelector('main').style.paddingTop = (70 + h) + 'px';
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showSection(name) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('section-' + name).classList.add('active');
+    document.querySelectorAll('.nav-menu a').forEach(a => a.classList.toggle('active', a.dataset.section === name));
+    window.scrollTo({top:0,behavior:'smooth'});
+    setTimeout(() => {
+        document.querySelectorAll('#section-' + name + ' .fade-in-up').forEach(el => {
+            el.classList.remove('visible');
+            setTimeout(() => el.classList.add('visible'), 60);
+        });
+    }, 50);
+    if (name==='schedule')  { renderSchedule(); }
+    if (name==='uas')       { renderUASSection(); }
+    if (name==='tugas')     { renderTugas(); }
+    if (name==='memories')  { renderGallery(); }
+    if (name==='members')   { renderMembers(); }
+    if (name==='announce')  { renderAnnManage(); }
+    if (name==='dashboard') { renderDashboard(); }
+}
+
+function toggleMobileMenu() { document.getElementById('mobileMenu').classList.toggle('open'); document.getElementById('hamburger').classList.toggle('active'); }
+function closeMobileMenu()   { document.getElementById('mobileMenu').classList.remove('open'); document.getElementById('hamburger').classList.remove('active'); }
+
+// ============================================================
+// CLOCK
+// ============================================================
+function updateClock() {
+    const now = new Date();
+    document.getElementById('clockTime').textContent = [now.getHours(),now.getMinutes(),now.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+    document.getElementById('clockDay').textContent  = DAYS[now.getDay()];
+    document.getElementById('clockDate').textContent = `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ============================================================
+// SEMESTER PROGRESS (Sep 2025 – Jan 2026)
+// ============================================================
+function updateSemProgress() {
+    const start = new Date('2025-09-01');
+    const end   = new Date('2026-01-31');
+    const now   = new Date();
+    let pct = 0;
+    if (now >= end) pct = 100;
+    else if (now > start) pct = Math.round(((now-start)/(end-start))*100);
+    document.getElementById('semProgressText').textContent = pct + '%';
+    setTimeout(() => { document.getElementById('semProgressBar').style.width = pct + '%'; }, 600);
+}
+
+// ============================================================
+// SCROLL
+// ============================================================
+window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20);
+    const dh = document.documentElement.scrollHeight - window.innerHeight;
+    document.getElementById('progressBar').style.width = (dh > 0 ? (window.scrollY/dh)*100 : 0) + '%';
+});
+
+// ============================================================
+// PARTICLES
+// ============================================================
+(function() {
+    const c = document.getElementById('particles');
+    for (let i=0;i<25;i++) {
+        const p = document.createElement('div'); p.className='particle';
+        const sz=1+Math.random()*3, drift=(Math.random()-.5)*200;
+        p.style.cssText=`left:${Math.random()*100}%;width:${sz}px;height:${sz}px;animation-duration:${15+Math.random()*20}s;animation-delay:-${Math.random()*20}s;--drift:${drift}px;${Math.random()>.6?'background:var(--secondary);':''}${Math.random()>.8?'background:var(--accent2);':''}`;
+        c.appendChild(p);
+    }
+})();
+
+// ============================================================
+// TOAST
+// ============================================================
+function toast(msg, type='info') {
+    const ic = {success:'✅',error:'❌',info:'ℹ️'};
+    const t  = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.innerHTML = `<span>${ic[type]}</span><span>${msg}</span>`;
+    document.getElementById('toastContainer').appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+}
+
+// ============================================================
+// COLOR PICKER
+// ============================================================
+function selectColor(el, pickerId, stateKey) {
+    document.querySelectorAll(`#${pickerId} .color-option`).forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    S[stateKey] = el.dataset.color;
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+    updateTodayClasses();
+    renderWeekSummary();
+    renderRecentMemories();
+    renderDashAnnouncements();
+    renderTugasDueSoon();
+    updateSemProgress();
+    updateStats();
+}
+
+function updateStats() {
+    const uniqueMK = new Set(S.schedules.map(s=>s.name)).size;
+    const pending  = S.tugas.filter(t=>!t.done).length;
+    animNum('statCourses', uniqueMK);
+    animNum('statUAS',     S.uasItems.length);
+    animNum('statTugas',   S.tugas.length);
+    animNum('statMembers', S.members.length);
+    animNum('qsToday',     S.schedules.filter(s=>s.day===DAYS[new Date().getDay()]).length);
+    animNum('qsUAS',       S.uasItems.length);
+    animNum('qsTugasPending', pending);
+    animNum('qsMembers',   S.members.length);
+}
+
+function animNum(id, target) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const start = parseInt(el.textContent)||0;
+    const fn = (ts) => {
+        if (!fn.t) fn.t = ts;
+        const p = Math.min((ts-fn.t)/700,1);
+        el.textContent = Math.round(start+(target-start)*(1-Math.pow(1-p,3)));
+        if (p<1) requestAnimationFrame(fn);
+    };
+    requestAnimationFrame(fn);
+}
+
+function renderDashAnnouncements() {
+    const el  = document.getElementById('dashAnnouncements');
+    const now = new Date(); const t0 = today0();
+    const active = S.announcements.filter(a => !a.expiry || new Date(a.expiry) >= t0);
+    if (!active.length) { el.innerHTML=''; return; }
+    const typeColors = { urgent:'rgba(255,68,68,.08)', warn:'rgba(255,200,0,.08)', info:'rgba(0,212,255,.06)' };
+    const typeBorder = { urgent:'rgba(255,68,68,.25)',  warn:'rgba(255,200,0,.2)',  info:'rgba(0,212,255,.2)' };
+    const typeIcon   = { urgent:'🚨', warn:'⚠️', info:'📢' };
+    el.innerHTML = `
+        <div style="padding:1.4rem;background:var(--card);border:1px solid var(--card-border);border-radius:20px;margin-bottom:1.5rem;">
+            <div class="widget-title">📢 Pengumuman</div>
+            <div style="display:flex;flex-direction:column;gap:.6rem;">
+                ${active.map(a=>`
+                    <div style="padding:.9rem 1.1rem;background:${typeColors[a.type]||typeColors.info};border:1px solid ${typeBorder[a.type]||typeBorder.info};border-radius:12px;border-left:3px solid ${typeBorder[a.type]||typeBorder.info};">
+                        <div style="font-weight:700;font-size:.88rem;">${typeIcon[a.type]||'📢'} ${a.title}</div>
+                        ${a.desc?`<div style="font-size:.78rem;color:var(--text-muted);margin-top:3px;">${a.desc}</div>`:''}
+                        ${a.expiry?`<div style="font-size:.68rem;color:var(--text-muted);margin-top:4px;font-family:var(--font-mono);">Sampai: ${formatDate(a.expiry)}</div>`:''}
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+}
+
+function renderTugasDueSoon() {
+    const el  = document.getElementById('tugasDueSoon');
+    const now = new Date();
+    const upcoming = S.tugas
+        .filter(t => !t.done && t.deadlineDate)
+        .map(t => ({ ...t, dl: new Date(t.deadlineDate + 'T' + (t.deadlineTime||'23:59')) }))
+        .filter(t => t.dl >= now)
+        .sort((a,b) => a.dl-b.dl)
+        .slice(0,4);
+    if (!upcoming.length) {
+        el.innerHTML = `<div style="text-align:center;padding:1.5rem;color:var(--text-muted);font-size:.85rem;opacity:.5;">✅ Tidak ada tugas mepet!</div>`;
+        return;
+    }
+    el.innerHTML = upcoming.map(t => {
+        const diff = Math.ceil((t.dl - now) / 86400000);
+        const chipCls = diff<=1 ? 'deadline-urgent' : diff<=3 ? 'deadline-soon' : 'deadline-ok';
+        const pCls    = {high:'p-high',med:'p-med',low:'p-low'}[t.priority]||'p-med';
+        return `
+            <div style="display:flex;align-items:center;gap:.8rem;padding:.8rem 1rem;background:rgba(255,200,0,.04);border:1px solid rgba(255,200,0,.1);border-radius:12px;margin-bottom:.5rem;">
+                <div style="flex:1;">
+                    <div style="font-size:.88rem;font-weight:700;">${t.title}</div>
+                    <div style="font-size:.73rem;color:var(--text-muted);margin-top:2px;">${t.subject||''}</div>
+                </div>
+                <span class="tugas-deadline ${chipCls}">${diff===0?'Hari ini!':diff===1?'Besok':diff+' hari'}</span>
+                <span class="priority-badge ${pCls}">${{high:'HIGH',med:'MED',low:'LOW'}[t.priority]}</span>
+            </div>
+        `;
+    }).join('');
+}
+
+function updateTodayClasses() {
+    const today   = DAYS[new Date().getDay()];
+    const now     = new Date();
+    const curTime = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    const todayS  = S.schedules.filter(s=>s.day===today).sort((a,b)=>a.start.localeCompare(b.start));
+    const el      = document.getElementById('todayClasses');
+    const cnt     = document.getElementById('todayCount');
+    const qsEl    = document.getElementById('qsToday');
+    if (qsEl) qsEl.textContent = todayS.length;
+    if (!todayS.length) {
+        el.innerHTML=`<div class="empty-state" style="padding:1.5rem;"><span class="empty-icon">☀️</span><h3>Tidak ada kelas hari ini</h3><p>Santai dulu! 😎</p></div>`;
+        cnt.textContent='0 kelas'; return;
+    }
+    cnt.textContent=`${todayS.length} kelas`;
+    el.innerHTML = todayS.map(s => {
+        let st,cls;
+        if(curTime>=s.start&&curTime<=s.end){st='● Berlangsung';cls='status-ongoing';}
+        else if(curTime<s.start){st='⏳ Akan Datang';cls='status-upcoming';}
+        else{st='✓ Selesai';cls='status-done';}
+        return `<div class="today-class-item glass-card" style="padding:.9rem 1.1rem;">
+            <div class="today-time">${s.start}<br><span style="font-size:.65rem;color:var(--text-muted);">${s.end}</span></div>
+            <div class="today-divider"></div>
+            <div class="today-info"><div class="today-course">${s.name}</div><div class="today-room">${s.room||'TBD'} ${s.lecturer?'· '+s.lecturer:''}</div></div>
+            <div class="today-status ${cls}">${st}</div>
+        </div>`;
+    }).join('');
+}
+
+function renderWeekSummary() {
+    const el    = document.getElementById('weekSummary');
+    const today = DAYS[new Date().getDay()];
+    el.innerHTML = ['Senin','Selasa','Rabu','Kamis','Jumat'].map(day => {
+        const n = S.schedules.filter(s=>s.day===day).length;
+        const iT = day===today;
+        return `<div style="padding:.7rem .4rem;background:${iT?'rgba(0,212,255,.08)':'rgba(255,255,255,.02)'};border:1px solid ${iT?'rgba(0,212,255,.3)':'rgba(0,212,255,.08)'};border-radius:12px;text-align:center;">
+            <div style="font-size:.68rem;font-weight:700;letter-spacing:1px;color:${iT?'var(--primary)':'var(--text-muted)'};text-transform:uppercase;margin-bottom:5px;">${day.substring(0,3)}</div>
+            <div style="font-size:1.4rem;font-weight:800;color:${n?'var(--primary)':'var(--text-muted)'};">${n}</div>
+            <div style="font-size:.62rem;color:var(--text-muted);margin-top:1px;">kelas</div>
+        </div>`;
+    }).join('');
+}
+
+function renderRecentMemories() {
+    const el = document.getElementById('recentMemories');
+    const recent = [...S.memories].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,6);
+    if (!recent.length) { el.innerHTML=`<div class="empty-state" style="grid-column:1/-1;padding:1.5rem;"><span class="empty-icon">🖼️</span><h3>Belum ada foto</h3></div>`; return; }
+    el.innerHTML = recent.map(m=>`
+        <div style="aspect-ratio:1;border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid var(--card-border);" onclick="showSection('memories')">
+            <img src="${m.src}" alt="${m.title}" style="width:100%;height:100%;object-fit:cover;transition:transform .3s;" onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'">
+        </div>`).join('');
+}
+
+// ============================================================
+// SCHEDULE
+// ============================================================
+function openScheduleModal(id=null) {
+    S.editingScheduleId = id;
+    document.getElementById('scheduleModalTitle').textContent = id ? '✏️ Edit Jadwal' : '➕ Tambah Jadwal';
+    const s = id ? S.schedules.find(x=>x.id===id) : null;
+    document.getElementById('sCourseName').value     = s?.name     || '';
+    document.getElementById('sCourseDay').value      = s?.day      || 'Senin';
+    document.getElementById('sCourseStart').value    = s?.start    || '07:30';
+    document.getElementById('sCourseEnd').value      = s?.end      || '10:00';
+    document.getElementById('sCourseLecturer').value = s?.lecturer || '';
+    document.getElementById('sCourseRoom').value     = s?.room     || '';
+    document.getElementById('sCourseSKS').value      = s?.sks      || '3';
+    document.getElementById('sCourseNote').value     = s?.note     || '';
+    S.selectedColor = s?.color || '1';
+    document.querySelectorAll('#colorPicker .color-option').forEach(el => el.classList.toggle('selected', el.dataset.color===S.selectedColor));
+    document.getElementById('scheduleModal').classList.add('open');
+}
+function closeScheduleModal() { document.getElementById('scheduleModal').classList.remove('open'); }
+function saveSchedule() {
+    const name = document.getElementById('sCourseName').value.trim();
+    if (!name) { toast('Nama MK wajib diisi!','error'); return; }
+    const obj = { id: S.editingScheduleId||uid(), name, day: document.getElementById('sCourseDay').value, start: document.getElementById('sCourseStart').value, end: document.getElementById('sCourseEnd').value, lecturer: document.getElementById('sCourseLecturer').value.trim(), room: document.getElementById('sCourseRoom').value.trim(), sks: document.getElementById('sCourseSKS').value, note: document.getElementById('sCourseNote').value.trim(), color: S.selectedColor };
+    if (S.editingScheduleId) { const i=S.schedules.findIndex(x=>x.id===S.editingScheduleId); if(i>-1) S.schedules[i]=obj; toast('Jadwal diupdate!','success'); }
+    else { S.schedules.push(obj); toast('Jadwal ditambahkan!','success'); }
+    save(); closeScheduleModal(); renderSchedule(); renderDashboard();
+}
+function deleteSchedule(id) {
+    if(!confirm('Hapus jadwal ini?')) return;
+    S.schedules=S.schedules.filter(x=>x.id!==id); save(); renderSchedule(); renderDashboard(); toast('Dihapus!','info');
+}
+function filterSchedule(day,btn) { S.scheduleFilter=day; document.querySelectorAll('#scheduleFilters .filter-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderSchedule(); }
+function setScheduleView(view) {
+    S.scheduleView=view;
+    document.getElementById('weekView').style.display=view==='week'?'block':'none';
+    document.getElementById('listView').style.display=view==='list'?'block':'none';
+    document.getElementById('viewWeekBtn').classList.toggle('active',view==='week');
+    document.getElementById('viewListBtn').classList.toggle('active',view==='list');
+}
+function renderSchedule() { renderWeekView(); renderListView(); updateTodayClasses(); }
+function renderWeekView() {
+    const grid  = document.getElementById('weekGrid');
+    const today = DAYS[new Date().getDay()];
+    const days  = S.scheduleFilter==='all' ? ['Senin','Selasa','Rabu','Kamis','Jumat'] : [S.scheduleFilter];
+    grid.style.gridTemplateColumns=`repeat(${days.length},1fr)`;
+    grid.innerHTML='';
+    days.forEach(day=>{
+        const courses=S.schedules.filter(s=>s.day===day).sort((a,b)=>a.start.localeCompare(b.start));
+        const col=document.createElement('div'); col.className='day-column';
+        col.innerHTML=`<div class="day-header ${day===today?'today':''}"><div class="day-name">${day}</div>${day===today?'<div style="font-size:.6rem;color:var(--primary);letter-spacing:1px;margin-top:2px;">HARI INI</div>':''}</div>`;
+        if(!courses.length){col.innerHTML+=`<div style="text-align:center;padding:1rem;color:var(--text-muted);font-size:.7rem;opacity:.4;">Tidak ada kelas</div>`;}
+        else{courses.forEach(c=>{const cd=document.createElement('div');cd.className=`course-card color-${c.color}`;cd.innerHTML=`<div class="course-time">${c.start}–${c.end}</div><div class="course-name">${c.name}</div><div class="course-meta">${c.room?`<span>📍 ${c.room}</span>`:''}${c.lecturer?`<span>👨‍🏫 ${c.lecturer}</span>`:''}${c.sks?`<span>📖 ${c.sks} SKS</span>`:''}</div>`;cd.onclick=()=>openScheduleModal(c.id);col.appendChild(cd);});}
+        grid.appendChild(col);
+    });
+}
+function renderListView() {
+    const list=document.getElementById('scheduleList');
+    let items=S.scheduleFilter==='all'?[...S.schedules]:S.schedules.filter(s=>s.day===S.scheduleFilter);
+    items.sort((a,b)=>{const d=DAY_ORDER.indexOf(a.day)-DAY_ORDER.indexOf(b.day);return d||a.start.localeCompare(b.start);});
+    if(!items.length){list.innerHTML=`<div class="empty-state"><span class="empty-icon">📅</span><h3>Belum ada jadwal</h3></div>`;return;}
+    list.innerHTML=items.map(c=>`
+        <div class="schedule-list-item glass-card">
+            <div class="list-time-block"><div class="list-time">${c.start}</div><div class="list-day">${c.day}</div><div style="font-size:.65rem;color:var(--text-muted)">${c.end}</div></div>
+            <div class="list-info"><h3>${c.name}</h3><div class="list-details">${c.lecturer?`<span class="detail-chip">👨‍🏫 ${c.lecturer}</span>`:''} ${c.room?`<span class="detail-chip">📍 ${c.room}</span>`:''} <span class="detail-chip">📖 ${c.sks} SKS</span> ${c.note?`<span class="detail-chip">📝 ${c.note}</span>`:''}</div></div>
+            <div class="list-actions"><button class="action-btn" onclick="openScheduleModal('${c.id}')">✏️</button><button class="action-btn delete" onclick="deleteSchedule('${c.id}')">🗑️</button></div>
+        </div>`).join('');
+}
+
+// ============================================================
+// UAS
+// ============================================================
+function openUASModal(id=null) {
+    S.editingUASId=id;
+    document.getElementById('uasModalTitle').textContent = id?'✏️ Edit UAS':'📝 Tambah UAS';
+    const u = id?S.uasItems.find(x=>x.id===id):null;
+    document.getElementById('uSubject').value  = u?.subject  || '';
+    document.getElementById('uDate').value     = u?.date     || '';
+    document.getElementById('uDay').value      = u?.day      || 'Rabu';
+    document.getElementById('uStart').value    = u?.start    || '08:00';
+    document.getElementById('uEnd').value      = u?.end      || '10:00';
+    document.getElementById('uRoom').value     = u?.room     || '';
+    document.getElementById('uLecturer').value = u?.lecturer || '';
+    document.getElementById('uNote').value     = u?.note     || '';
+    S.selectedUASColor = u?.color||'1';
+    document.querySelectorAll('#uasColorPicker .color-option').forEach(el=>el.classList.toggle('selected',el.dataset.color===S.selectedUASColor));
+    document.getElementById('uasModal').classList.add('open');
+}
+function closeUASModal() { document.getElementById('uasModal').classList.remove('open'); }
+function saveUAS() {
+    const subject=document.getElementById('uSubject').value.trim();
+    const date=document.getElementById('uDate').value;
+    if(!subject){toast('Nama MK wajib!','error');return;}
+    if(!date){toast('Tanggal wajib!','error');return;}
+    const obj={id:S.editingUASId||uid(),subject,date,day:document.getElementById('uDay').value,start:document.getElementById('uStart').value,end:document.getElementById('uEnd').value,room:document.getElementById('uRoom').value.trim(),lecturer:document.getElementById('uLecturer').value.trim(),note:document.getElementById('uNote').value.trim(),color:S.selectedUASColor};
+    if(S.editingUASId){const i=S.uasItems.findIndex(x=>x.id===S.editingUASId);if(i>-1)S.uasItems[i]=obj;toast('UAS diupdate!','success');}
+    else{S.uasItems.push(obj);toast('UAS ditambahkan!','success');}
+    save();closeUASModal();renderUASSection();updateStats();showBanner();
+}
+function deleteUAS(id) {
+    if(!confirm('Hapus jadwal UAS ini?'))return;
+    S.uasItems=S.uasItems.filter(x=>x.id!==id);save();renderUASSection();updateStats();toast('UAS dihapus!','info');
+}
+
+function renderUASSection() {
+    const el=document.getElementById('uasContent');
+    const status=uasStatus();
+    if(status==='locked') { renderUASLocked(el); return; }
+    if(status==='ended')  { renderUASEnded(el);  return; }
+    renderUASOpen(el);
+}
+
+function renderUASLocked(el) {
+    el.innerHTML=`
+        <div class="uas-locked" id="uasLockBox">
+            <div class="lock-icon">🔒</div>
+            <div class="lock-title">Jadwal UAS Belum Dibuka</div>
+            <div class="lock-desc">Jadwal UAS akan otomatis terbuka pada <strong>16 Juli 2025</strong>.<br>Kamu bisa isi jadwal sekarang, tapi baru bisa dilihat mulai 16 Juli.</div>
+            <div class="countdown-display" id="uasCountdown"></div>
+            <button class="btn-primary" onclick="openUASModal()" style="margin-top:.5rem;">📝 Isi Jadwal UAS Sekarang</button>
+            <div style="margin-top:1.5rem;font-size:.8rem;color:var(--text-muted);">Sudah ${S.uasItems.length} jadwal tersimpan, akan muncul saat UAS dimulai.</div>
+        </div>
+    `;
+    updateUASCountdown();
+}
+
+function updateUASCountdown() {
+    const el=document.getElementById('uasCountdown');
+    if(!el) return;
+    const ms=UAS_START-new Date();
+    if(ms<=0){renderUASSection();return;}
+    const d=Math.floor(ms/86400000), h=Math.floor((ms%86400000)/3600000), m=Math.floor((ms%3600000)/60000), s=Math.floor((ms%60000)/1000);
+    el.innerHTML=`
+        <div class="countdown-block"><div class="countdown-num">${d}</div><div class="countdown-label">Hari</div></div>
+        <div class="countdown-block"><div class="countdown-num">${String(h).padStart(2,'0')}</div><div class="countdown-label">Jam</div></div>
+        <div class="countdown-block"><div class="countdown-num">${String(m).padStart(2,'0')}</div><div class="countdown-label">Menit</div></div>
+        <div class="countdown-block"><div class="countdown-num">${String(s).padStart(2,'0')}</div><div class="countdown-label">Detik</div></div>
+    `;
+}
+setInterval(updateUASCountdown, 1000);
+
+function renderUASEnded(el) {
+    el.innerHTML=`
+        <div class="uas-ended">
+            <div style="font-size:4rem;margin-bottom:1.5rem;animation:lockFloat 3s ease-in-out infinite;">‼️</div>
+            <div style="font-size:1.6rem;font-weight:800;margin-bottom:.8rem;">PERSIAPKAN DIRI UNTUK UAS!!</div>
+            <div style="font-size:.9rem;color:var(--text-muted);max-width:400px;line-height:1.6;">Ujian Akhir Semester 2 akaan berlangsung pada 16 Juli 2025.<br>Jadwal UAS sudah dikunci.<br> Semoga hasilnya memuaskan! 🙌</div>
+            <div style="margin-top:2rem;padding:1rem 2rem;background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.2);border-radius:12px;font-size:.9rem;color:var(--accent2);font-weight:700;">✅ ${S.uasItems.length} Mata Kuliah Telah Diujikan</div>
+        </div>
+    `;
+}
+
+function renderUASOpen(el) {
+    const now = new Date();
+    const sorted = [...S.uasItems].sort((a,b)=>new Date(a.date)-new Date(b.date));
+    el.innerHTML=`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+            <div style="display:flex;align-items:center;gap:.8rem;">
+                <span class="data-count">${sorted.length} jadwal UAS</span>
+                <span style="padding:4px 12px;background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.2);border-radius:50px;font-size:.72rem;color:var(--accent2);font-weight:700;">● UAS BERLANGSUNG</span>
+            </div>
+            <button class="add-btn" onclick="openUASModal()">＋ Tambah UAS</button>
+        </div>
+        ${!sorted.length
+            ? `<div class="empty-state"><span class="empty-icon">📝</span><h3>Belum ada jadwal UAS</h3><p>Klik tombol di atas untuk menambahkan</p></div>`
+            : `<div class="uas-grid">${sorted.map(u=>renderUASCard(u,now)).join('')}</div>`
+        }
+    `;
+}
+
+function renderUASCard(u, now) {
+    const uDate = new Date(u.date + 'T00:00:00');
+    const t0    = today0();
+    const diff  = Math.ceil((uDate-t0)/86400000);
+    let chipHtml='';
+    if(diff<0)       chipHtml=`<span class="uas-countdown-chip chip-done">✓ Selesai</span>`;
+    else if(diff===0)chipHtml=`<span class="uas-countdown-chip chip-today">● Hari Ini!</span>`;
+    else if(diff===1)chipHtml=`<span class="uas-countdown-chip chip-soon">⚡ Besok</span>`;
+    else if(diff<=3) chipHtml=`<span class="uas-countdown-chip chip-soon">⏰ ${diff} hari lagi</span>`;
+    else             chipHtml=`<span class="uas-countdown-chip chip-coming">📅 ${diff} hari lagi</span>`;
+    return `
+        <div class="uas-card color-${u.color}" onclick="openUASModal('${u.id}')">
+            <div class="uas-date-row">
+                <span class="uas-date-badge">📅 ${formatDateShort(u.date)} · ${u.day}</span>
+                <div style="display:flex;gap:.4rem;">
+                    <button onclick="event.stopPropagation();openUASModal('${u.id}')" class="action-btn" style="width:28px;height:28px;font-size:.75rem;">✏️</button>
+                    <button onclick="event.stopPropagation();deleteUAS('${u.id}')" class="action-btn delete" style="width:28px;height:28px;font-size:.75rem;">🗑️</button>
+                </div>
+            </div>
+            <div class="uas-subject">${u.subject}</div>
+            <div class="uas-details">
+                <span>⏰ ${u.start} – ${u.end}</span>
+                ${u.room?`<span>📍 ${u.room}</span>`:''}
+                ${u.lecturer?`<span>👨‍🏫 ${u.lecturer}</span>`:''}
+                ${u.note?`<span>📝 ${u.note}</span>`:''}
+            </div>
+            ${chipHtml}
+        </div>
+    `;
+}
+
+// ============================================================
+// TUGAS
+// ============================================================
+function openTugasModal(id=null) {
+    S.editingTugasId=id;
+    document.getElementById('tugasModalTitle').textContent=id?'✏️ Edit Tugas':'📋 Tambah Tugas';
+    const t=id?S.tugas.find(x=>x.id===id):null;
+    document.getElementById('tTitle').value         = t?.title         || '';
+    document.getElementById('tSubject').value       = t?.subject       || '';
+    document.getElementById('tPriority').value      = t?.priority      || 'med';
+    document.getElementById('tDeadlineDate').value  = t?.deadlineDate  || '';
+    document.getElementById('tDeadlineTime').value  = t?.deadlineTime  || '23:59';
+    document.getElementById('tDesc').value          = t?.desc          || '';
+    document.getElementById('tugasModal').classList.add('open');
+}
+function closeTugasModal() { document.getElementById('tugasModal').classList.remove('open'); }
+function saveTugas() {
+    const title=document.getElementById('tTitle').value.trim();
+    if(!title){toast('Judul tugas wajib!','error');return;}
+    const obj={id:S.editingTugasId||uid(),title,subject:document.getElementById('tSubject').value.trim(),priority:document.getElementById('tPriority').value,deadlineDate:document.getElementById('tDeadlineDate').value,deadlineTime:document.getElementById('tDeadlineTime').value,desc:document.getElementById('tDesc').value.trim(),done:false};
+    if(S.editingTugasId){const i=S.tugas.findIndex(x=>x.id===S.editingTugasId);if(i>-1)S.tugas[i]={...S.tugas[i],...obj};toast('Tugas diupdate!','success');}
+    else{S.tugas.push(obj);toast('Tugas ditambahkan!','success');}
+    save();closeTugasModal();renderTugas();renderDashboard();showBanner();
+}
+function deleteTugas(id) {
+    if(!confirm('Hapus tugas ini?'))return;
+    S.tugas=S.tugas.filter(x=>x.id!==id);save();renderTugas();renderDashboard();toast('Tugas dihapus!','info');
+}
+function toggleTugasDone(id) {
+    const i=S.tugas.findIndex(x=>x.id===id);
+    if(i>-1){S.tugas[i].done=!S.tugas[i].done;save();renderTugas();renderDashboard();showBanner();toast(S.tugas[i].done?'✅ Tugas selesai!':'↩️ Tugas dibuka lagi','info');}
+}
+function filterTugas(f,btn) {
+    S.tugasFilter=f;
+    document.querySelectorAll('#tugasTabs .tugas-tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); renderTugas();
+}
+function renderTugas() {
+    const el  = document.getElementById('tugasGrid');
+    const now = new Date();
+    let items = [...S.tugas];
+    if(S.tugasFilter==='pending') items=items.filter(t=>!t.done);
+    if(S.tugasFilter==='done')    items=items.filter(t=>t.done);
+    if(S.tugasFilter==='urgent')  items=items.filter(t=>!t.done&&t.deadlineDate&&Math.ceil((new Date(t.deadlineDate+'T'+(t.deadlineTime||'23:59'))-now)/86400000)<=2);
+
+    // Sort: urgent first, then by deadline
+    items.sort((a,b)=>{
+        if(a.done!==b.done) return a.done?1:-1;
+        const pa={high:0,med:1,low:2};
+        if(pa[a.priority]!==pa[b.priority]) return pa[a.priority]-pa[b.priority];
+        if(a.deadlineDate&&b.deadlineDate) return new Date(a.deadlineDate)-new Date(b.deadlineDate);
+        return 0;
+    });
+
+    if(!items.length) { el.innerHTML=`<div class="empty-state"><span class="empty-icon">📋</span><h3>Tidak ada tugas</h3><p>Klik "+ Tambah Tugas" untuk menambahkan</p></div>`; return; }
+
+    el.innerHTML = items.map(t=>{
+        const pCls   = {high:'p-high',med:'p-med',low:'p-low'}[t.priority]||'p-med';
+        const pLabel = {high:'🔴 URGENT',med:'🟡 SEDANG',low:'🟢 RENDAH'}[t.priority]||'';
+        let dlHtml='';
+        if(t.deadlineDate&&!t.done){
+            const dl   = new Date(t.deadlineDate+'T'+(t.deadlineTime||'23:59'));
+            const diff = Math.ceil((dl-now)/86400000);
+            if(diff<0)        dlHtml=`<span class="tugas-deadline deadline-done">Kadaluarsa</span>`;
+            else if(diff===0) dlHtml=`<span class="tugas-deadline deadline-urgent">⚡ Hari ini! ${t.deadlineTime||''}</span>`;
+            else if(diff===1) dlHtml=`<span class="tugas-deadline deadline-urgent">🔴 Besok!</span>`;
+            else if(diff<=3)  dlHtml=`<span class="tugas-deadline deadline-soon">⏰ ${diff} hari lagi</span>`;
+            else              dlHtml=`<span class="tugas-deadline deadline-ok">📅 ${formatDate(t.deadlineDate)}</span>`;
+        } else if(t.deadlineDate&&t.done) {
+            dlHtml=`<span class="tugas-deadline deadline-done">✓ ${formatDate(t.deadlineDate)}</span>`;
+        }
+        return `
+            <div class="tugas-item ${t.done?'done':''}">
+                <div class="tugas-check ${t.done?'checked':''}" onclick="toggleTugasDone('${t.id}')">${t.done?'✓':''}</div>
+                <div class="tugas-body">
+                    <div class="tugas-title">${t.title}</div>
+                    <div class="tugas-meta">
+                        ${t.subject?`<span class="tugas-subject">${t.subject}</span>`:''}
+                        <span class="priority-badge ${pCls}">${pLabel}</span>
+                        ${dlHtml}
+                    </div>
+                    ${t.desc?`<div class="tugas-desc">${t.desc}</div>`:''}
+                </div>
+                <div class="tugas-actions">
+                    <button class="action-btn" onclick="openTugasModal('${t.id}')">✏️</button>
+                    <button class="action-btn delete" onclick="deleteTugas('${t.id}')">🗑️</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// ============================================================
+// ANNOUNCEMENTS (Kelola)
+// ============================================================
+function openAnnounceModal(id=null) {
+    S.editingAnnId=id;
+    document.getElementById('annModalTitle').textContent=id?'✏️ Edit Pengumuman':'📢 Buat Pengumuman';
+    const a=id?S.announcements.find(x=>x.id===id):null;
+    document.getElementById('annTitle').value  = a?.title  || '';
+    document.getElementById('annDesc').value   = a?.desc   || '';
+    document.getElementById('annType').value   = a?.type   || 'warn';
+    document.getElementById('annExpiry').value = a?.expiry || '';
+    document.getElementById('annPinned').value = a?.pinned?'1':'0';
+    document.getElementById('announceModal').classList.add('open');
+}
+function closeAnnounceModal() { document.getElementById('announceModal').classList.remove('open'); }
+function saveAnnounce() {
+    const title=document.getElementById('annTitle').value.trim();
+    if(!title){toast('Judul wajib!','error');return;}
+    const obj={id:S.editingAnnId||uid(),title,desc:document.getElementById('annDesc').value.trim(),type:document.getElementById('annType').value,expiry:document.getElementById('annExpiry').value,pinned:document.getElementById('annPinned').value==='1',createdAt:new Date().toISOString()};
+    if(S.editingAnnId){const i=S.announcements.findIndex(x=>x.id===S.editingAnnId);if(i>-1)S.announcements[i]=obj;toast('Pengumuman diupdate!','success');}
+    else{S.announcements.push(obj);toast('Pengumuman dibuat!','success');}
+    save();closeAnnounceModal();renderAnnManage();renderDashAnnouncements();showBanner();
+}
+function deleteAnnounce(id) {
+    if(!confirm('Hapus pengumuman ini?'))return;
+    S.announcements=S.announcements.filter(x=>x.id!==id);save();renderAnnManage();renderDashAnnouncements();showBanner();toast('Dihapus!','info');
+}
+function renderAnnManage() {
+    const el  = document.getElementById('annManageList');
+    const cnt = document.getElementById('announceCount');
+    cnt.textContent = `${S.announcements.length} pengumuman`;
+    if(!S.announcements.length){el.innerHTML=`<div class="empty-state"><span class="empty-icon">📢</span><h3>Belum ada pengumuman</h3><p>Klik "+ Buat Pengumuman" untuk membuat</p></div>`;return;}
+    const typeColor = {urgent:'rgba(255,68,68,.08)',warn:'rgba(255,200,0,.08)',info:'rgba(0,212,255,.06)'};
+    const typeBorder= {urgent:'rgba(255,68,68,.25)',warn:'rgba(255,200,0,.2)',info:'rgba(0,212,255,.2)'};
+    const typeIcon  = {urgent:'🚨',warn:'⚠️',info:'📢'};
+    el.innerHTML=[...S.announcements].reverse().map(a=>`
+        <div class="ann-manage-item" style="background:${typeColor[a.type]||typeColor.info};border:1px solid ${typeBorder[a.type]||typeBorder.info};border-left:3px solid ${typeBorder[a.type]||typeBorder.info};">
+            <div style="font-size:1.2rem;">${typeIcon[a.type]||'📢'}</div>
+            <div class="ann-manage-body">
+                <div class="ann-manage-title">${a.title} ${a.pinned?'<span style="font-size:.65rem;background:rgba(0,212,255,.15);color:var(--primary);padding:2px 6px;border-radius:50px;font-weight:700;">PIN</span>':''}</div>
+                <div class="ann-manage-sub">${a.desc||''} ${a.expiry?'· Sampai '+formatDate(a.expiry):''}</div>
+            </div>
+            <div style="display:flex;gap:.4rem;flex-shrink:0;">
+                <button class="action-btn" onclick="openAnnounceModal('${a.id}')">✏️</button>
+                <button class="action-btn delete" onclick="deleteAnnounce('${a.id}')">🗑️</button>
+            </div>
+        </div>`).join('');
+}
+
+// ============================================================
+// GALLERY
+// ============================================================
+function handleDragOver(e)  { e.preventDefault(); document.getElementById('uploadZone').classList.add('dragover'); }
+function handleDragLeave()  { document.getElementById('uploadZone').classList.remove('dragover'); }
+function handleDrop(e)      { e.preventDefault(); handleDragLeave(); const f=Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/')); if(f.length) processFiles(f); }
+function handleFileUpload(e){ const f=Array.from(e.target.files); if(f.length) processFiles(f); e.target.value=''; }
+function processFiles(files){ S.pendingFiles=files; S.pendingFileIndex=0; openNextFileModal(); }
+function openNextFileModal(){
+    if(S.pendingFileIndex>=S.pendingFiles.length) return;
+    const file=S.pendingFiles[S.pendingFileIndex];
+    const reader=new FileReader();
+    reader.onload=e=>{S.pendingImageData=e.target.result;S.pendingFileName=file.name.replace(/\.[^/.]+$/,'');document.getElementById('mTitle').value=S.pendingFileName;document.getElementById('mDate').value=new Date().toISOString().split('T')[0];document.getElementById('mDesc').value='';document.getElementById('mTags').value='';document.getElementById('mCategory').value='kuliah';document.getElementById('memoryModal').classList.add('open');};
+    reader.readAsDataURL(file);
+}
+function saveMemoryInfo(){if(!S.pendingImageData){closeMemoryModal();return;} pushMemory(); nextOrClose();}
+function skipMemoryInfo(){if(!S.pendingImageData)return; S.memories.push({id:uid(),src:S.pendingImageData,title:S.pendingFileName||'Kenangan',date:new Date().toISOString().split('T')[0],category:'kuliah',desc:'',tags:[]}); nextOrClose();}
+function pushMemory(){const title=document.getElementById('mTitle').value.trim()||S.pendingFileName;const tags=document.getElementById('mTags').value.split(',').map(t=>t.trim()).filter(Boolean);S.memories.push({id:uid(),src:S.pendingImageData,title,date:document.getElementById('mDate').value,category:document.getElementById('mCategory').value,desc:document.getElementById('mDesc').value.trim(),tags});}
+function nextOrClose(){S.pendingFileIndex++;document.getElementById('memoryModal').classList.remove('open');S.pendingImageData=null;if(S.pendingFileIndex<S.pendingFiles.length){setTimeout(openNextFileModal,300);}else{save();renderGallery();renderRecentMemories();updateStats();toast(`${S.pendingFiles.length} foto disimpan! 📸`,'success');S.pendingFiles=[];}}
+function closeMemoryModal(){document.getElementById('memoryModal').classList.remove('open');S.pendingImageData=null;if(S.pendingFileIndex<S.pendingFiles.length){S.pendingFileIndex++;if(S.pendingFileIndex<S.pendingFiles.length)setTimeout(openNextFileModal,300);else{save();renderGallery();renderRecentMemories();updateStats();S.pendingFiles=[];}}else S.pendingFiles=[];}
+function filterGallery(cat,btn){S.galleryFilter=cat;document.querySelectorAll('#galleryFilters .filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderGallery();}
+function renderGallery(){
+    const grid=document.getElementById('galleryGrid'),cnt=document.getElementById('galleryCount');
+    let mems=[...S.memories];
+    if(S.galleryFilter!=='all')mems=mems.filter(m=>m.category===S.galleryFilter);
+    mems.sort((a,b)=>new Date(b.date)-new Date(a.date));
+    S.lightboxImages=mems; cnt.textContent=`${mems.length} foto`;
+    if(!mems.length){grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1;"><span class="empty-icon">📷</span><h3>Belum ada foto</h3></div>`;return;}
+    grid.innerHTML=mems.map((m,i)=>`
+        <div class="memory-card" onclick="openLightbox(${i})" style="animation:fadeInUp .4s ease ${i*.04}s both;">
+            <img src="${m.src}" alt="${m.title}" loading="lazy">
+            <div class="memory-date-badge">${formatDate(m.date)}</div>
+            <div class="memory-overlay">
+                <button onclick="event.stopPropagation();deleteMemory('${m.id}')" style="position:absolute;top:10px;right:10px;background:rgba(255,68,68,.15);border:1px solid rgba(255,68,68,.3);border-radius:8px;color:#ff4444;padding:4px 8px;font-size:.7rem;cursor:pointer;">🗑️</button>
+                <div class="memory-title">${m.title}</div>
+                ${m.desc?`<div class="memory-desc">${m.desc}</div>`:''}
+                <div class="memory-tags"><span class="memory-tag">${catLabel(m.category)}</span>${m.tags.slice(0,2).map(t=>`<span class="memory-tag">${t}</span>`).join('')}</div>
+            </div>
+        </div>`).join('');
+}
+function deleteMemory(id){if(!confirm('Hapus foto?'))return;S.memories=S.memories.filter(m=>m.id!==id);save();renderGallery();renderRecentMemories();updateStats();toast('Foto dihapus!','info');}
+
+// LIGHTBOX
+function openLightbox(i){S.lightboxIndex=i;updateLightbox();document.getElementById('lightbox').classList.add('open');document.body.style.overflow='hidden';}
+function updateLightbox(){const m=S.lightboxImages[S.lightboxIndex];if(!m)return;const img=document.getElementById('lightboxImg');img.style.opacity='0';img.src=m.src;img.onload=()=>{img.style.opacity='1';img.style.transition='opacity .3s';};document.getElementById('lightboxCaption').textContent=m.title;document.getElementById('lightboxSub').textContent=`${formatDate(m.date)} · ${catLabel(m.category)}`;}
+function lightboxNav(d){S.lightboxIndex=(S.lightboxIndex+d+S.lightboxImages.length)%S.lightboxImages.length;updateLightbox();}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('open');document.body.style.overflow='';}
+function closeLightboxOnBg(e){if(e.target.id==='lightbox')closeLightbox();}
+document.addEventListener('keydown',e=>{if(!document.getElementById('lightbox').classList.contains('open'))return;if(e.key==='Escape')closeLightbox();if(e.key==='ArrowRight')lightboxNav(1);if(e.key==='ArrowLeft')lightboxNav(-1);});
+
+// ============================================================
+// MEMBERS
+// ============================================================
+function openMemberModal(){['memberName','memberNIM','memberEmoji'].forEach(id=>document.getElementById(id).value='');document.getElementById('memberRole').value='member';document.getElementById('memberModal').classList.add('open');}
+function closeMemberModal(){document.getElementById('memberModal').classList.remove('open');}
+function saveMember(){
+    const name=document.getElementById('memberName').value.trim();
+    if(!name){toast('Nama wajib!','error');return;}
+    const palette=['#00d4ff','#7b2fff','#ff6b35','#00ff88','#ffc800','#ff0080','#a855f7','#06b6d4'];
+    S.members.push({id:uid(),name,nim:document.getElementById('memberNIM').value.trim(),role:document.getElementById('memberRole').value,avatar:document.getElementById('memberEmoji').value.trim()||name.charAt(0).toUpperCase(),color:palette[S.members.length%palette.length]});
+    save();renderMembers();updateStats();closeMemberModal();toast(`${name} ditambahkan! 🎉`,'success');
+}
+function deleteMember(id){if(!confirm('Hapus anggota?'))return;S.members=S.members.filter(m=>m.id!==id);save();renderMembers();updateStats();toast('Anggota dihapus!','info');}
+function renderMembers(){
+    const grid=document.getElementById('membersGrid'),cnt=document.getElementById('membersCount');
+    cnt.textContent=`${S.members.length} anggota`;
+    if(!S.members.length){grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1;"><span class="empty-icon">👥</span><h3>Belum ada anggota</h3></div>`;return;}
+    const ro={ketua:0,wakil:1,sekretaris:2,bendahara:3,member:4};
+    const rl={ketua:'Ketua Kelas',wakil:'Wakil Ketua',sekretaris:'Sekretaris',bendahara:'Bendahara',member:'Anggota'};
+    const sorted=[...S.members].sort((a,b)=>(ro[a.role]||4)-(ro[b.role]||4));
+    grid.innerHTML=sorted.map((m,i)=>`
+        <div class="member-card glass-card" style="animation:fadeInUp .4s ease ${i*.06}s both;position:relative;">
+            <div class="member-avatar" style="background:${m.color}22;color:${m.color};">${m.avatar}</div>
+            <div class="member-name">${m.name}</div>
+            ${m.nim?`<div class="member-nim">${m.nim}</div>`:''}
+            <span class="member-role role-${m.role}">${rl[m.role]||'Anggota'}</span>
+            <button onclick="deleteMember('${m.id}')" style="position:absolute;top:10px;right:10px;background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.8rem;opacity:0;transition:opacity .2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0'">✕</button>
+        </div>`).join('');
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function formatDate(d){ if(!d)return''; const dt=new Date(d+'T00:00:00'); return `${dt.getDate()} ${MONTHS[dt.getMonth()]} ${dt.getFullYear()}`; }
+function formatDateShort(d){ if(!d)return''; const dt=new Date(d+'T00:00:00'); return `${dt.getDate()} ${MONTHS[dt.getMonth()].substring(0,3)}`; }
+function catLabel(c){ return {kuliah:'🎓 Kuliah',praktikum:'🔬 Praktikum',hangout:'🎉 Hangout',event:'⭐ Event',lainnya:'✨ Lainnya'}[c]||c; }
+
+// ============================================================
+// INTERSECTION OBSERVER
+// ============================================================
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');}),{threshold:.1});
+document.querySelectorAll('.fade-in-up').forEach(el=>obs.observe(el));
+
+// Modal close on backdrop
+document.querySelectorAll('.modal-overlay').forEach(overlay=>{
+    overlay.addEventListener('click',e=>{
+        if(e.target===overlay){
+            if(overlay.id==='memoryModal') closeMemoryModal();
+            else overlay.classList.remove('open');
+        }
+    });
+});
+
+// ============================================================
+// INIT
+// ============================================================
+function init(){
+    renderDashboard();
+    updateStats();
+    showBanner();
+    setInterval(updateTodayClasses, 60000);
+    setInterval(showBanner, 300000); // refresh banner every 5 min
+    setTimeout(()=>{document.querySelectorAll('#section-dashboard .fade-in-up').forEach(el=>el.classList.add('visible'));},300);
+    adjustNavbarTop();
+}
+init();
+</script>
+</body>
+</html>
